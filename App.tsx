@@ -21,7 +21,8 @@ const App: React.FC = () => {
   const openSupport = (motivo?: string) => setSupport({ open: true, motivo });
 
   useEffect(() => {
-    const saved = localStorage.getItem('martins_history');
+    // nomes antigos (martins_*) são lidos uma vez para não perder o histórico de quem já usava
+    const saved = localStorage.getItem('virada_history') ?? localStorage.getItem('martins_history');
     if (saved) {
       try {
         setHistory(JSON.parse(saved));
@@ -29,17 +30,17 @@ const App: React.FC = () => {
         console.error("Error loading history", e);
       }
     }
-    const adultStatus = localStorage.getItem('martins_is_adult');
+    const adultStatus = localStorage.getItem('virada_is_adult') ?? localStorage.getItem('martins_is_adult');
     if (adultStatus === 'true') setIsAdult(true);
   }, []);
 
   useEffect(() => {
-    localStorage.setItem('martins_history', JSON.stringify(history));
+    localStorage.setItem('virada_history', JSON.stringify(history));
   }, [history]);
 
   const handleAgeGate = (checked: boolean) => {
     setIsAdult(checked);
-    localStorage.setItem('martins_is_adult', String(checked));
+    localStorage.setItem('virada_is_adult', String(checked));
   };
 
   const addGamesToHistory = (newGames: Game[]) => {
@@ -58,7 +59,7 @@ const App: React.FC = () => {
               <Clover className="text-emerald-700 w-7 h-7" />
             </div>
             <div>
-              <h1 className="text-xl md:text-2xl font-black tracking-tight leading-none">MARTINS DA SORTE</h1>
+              <h1 className="text-xl md:text-2xl font-black tracking-tight leading-none">VIRADA DA SORTE</h1>
               <p className="text-[10px] text-emerald-200 uppercase font-bold tracking-widest mt-1">Simulador Educacional • 18+</p>
             </div>
           </div>
@@ -136,7 +137,7 @@ const App: React.FC = () => {
               <ShieldAlert size={64} className="text-slate-400" />
             </div>
             <h2 className="text-2xl font-black text-slate-800">Acesso Restrito</h2>
-            <p className="text-slate-500 max-w-md">Você precisa confirmar que possui mais de 18 anos para utilizar as ferramentas de simulação do Martins da Sorte.</p>
+            <p className="text-slate-500 max-w-md">Você precisa confirmar que possui mais de 18 anos para utilizar as ferramentas de simulação do Virada da Sorte.</p>
           </div>
         ) : (
           <>
@@ -176,10 +177,10 @@ const App: React.FC = () => {
           <div>
             <div className="flex items-center gap-2 mb-4">
               <Clover className="text-emerald-500" />
-              <span className="font-black text-xl">MARTINS DA SORTE</span>
+              <span className="font-black text-xl">VIRADA DA SORTE</span>
             </div>
             <p className="text-slate-400 text-sm leading-relaxed">
-              O simulador Martins da Sorte é uma ferramenta de estudo probabilístico. Nosso objetivo é mostrar o custo real das combinações e ajudar o usuário a organizar seus jogos de forma consciente.
+              O simulador Virada da Sorte é uma ferramenta de estudo probabilístico. Nosso objetivo é mostrar o custo real das combinações e ajudar o usuário a organizar seus jogos de forma consciente.
             </p>
           </div>
           <div className="flex flex-col md:items-end justify-center">
@@ -190,7 +191,7 @@ const App: React.FC = () => {
                 <Heart size={14} /> APOIE O PROJETO
               </button>
             )}
-            <p className="text-slate-600 text-[10px] mt-4 uppercase tracking-widest">© {new Date().getFullYear()} MARTINS DA SORTE</p>
+            <p className="text-slate-600 text-[10px] mt-4 uppercase tracking-widest">© {new Date().getFullYear()} VIRADA DA SORTE</p>
           </div>
         </div>
       </footer>
