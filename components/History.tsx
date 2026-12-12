@@ -3,7 +3,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Game, LotteryType } from '../types';
 import { sorteiosPara, conferir, Sorteio } from '../lib/resultados';
 import { LOTTERY_CONFIGS } from '../constants';
-import { Trash2, Calendar, Hash, Tag, Clock, Wand2, Calculator, CloudMoon, Search, PartyPopper, Heart, Loader2 } from 'lucide-react';
+import { Trash2, Calendar, Hash, Tag, Clock, Wand2, Calculator, CloudMoon, Search, PartyPopper, Heart, Loader2, Share2 } from 'lucide-react';
+import ShareButton from './ShareButton';
 
 interface HistoryProps {
   history: Game[];
@@ -47,24 +48,28 @@ const History: React.FC<HistoryProps> = ({ history, onClear, onSupport }) => {
     switch (source) {
       case 'Sonho': return <CloudMoon size={12} className="text-purple-500" />;
       case 'Orçamento': return <Calculator size={12} className="text-emerald-600" />;
+      case 'Compartilhado': return <Share2 size={12} className="text-sky-600" />;
       default: return <Wand2 size={12} className="text-emerald-600" />;
     }
   };
 
   return (
     <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
-      <div className="p-8 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+      <div className="p-8 border-b border-slate-100 flex flex-col sm:flex-row justify-between sm:items-center gap-4 bg-slate-50/50">
         <div className="space-y-1">
           <h2 className="text-2xl font-black text-slate-800 tracking-tight">Histórico Recente</h2>
           <p className="text-sm text-slate-400 font-medium">Suas últimas 100 simulações registradas.</p>
         </div>
         {history.length > 0 && (
+          <div className="flex flex-col sm:flex-row gap-2">
+          <ShareButton games={history} label={history.length === 1 ? 'COMPARTILHAR' : 'COMPARTILHAR TODOS'} />
           <button 
             onClick={onClear}
             className="flex items-center gap-2 bg-red-50 text-red-600 hover:bg-red-100 px-5 py-2.5 rounded-xl font-black transition-all text-xs border border-red-200 shadow-sm"
           >
             <Trash2 size={16} /> LIMPAR TUDO
           </button>
+          </div>
         )}
       </div>
 
@@ -170,9 +175,12 @@ const History: React.FC<HistoryProps> = ({ history, onClear, onSupport }) => {
                     )}
                   </div>
 
-                  <div className="lg:w-40 text-right bg-emerald-50 p-3 rounded-2xl border border-emerald-100">
+                  <div className="flex lg:flex-col items-stretch gap-2 lg:w-40">
+                  <div className="flex-grow text-right bg-emerald-50 p-3 rounded-2xl border border-emerald-100">
                     <span className="text-[9px] text-emerald-600 block uppercase font-black tracking-widest leading-none mb-1">Investimento</span>
                     <span className="text-lg font-black text-emerald-800">R$ {game.cost.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                  </div>
+                  <ShareButton games={[game]} compact />
                   </div>
                 </div>
               );

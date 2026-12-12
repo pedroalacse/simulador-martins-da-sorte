@@ -2,6 +2,7 @@
 import React, { useState, useMemo } from 'react';
 import { LotteryConfig, Game, LotteryType } from '../types';
 import { Sparkles, Save, RotateCcw, LayoutGrid, Wand2 } from 'lucide-react';
+import ShareButton from './ShareButton';
 
 interface GameGeneratorProps {
   config: LotteryConfig;
@@ -214,6 +215,13 @@ const GameGenerator: React.FC<GameGeneratorProps> = ({ config, onSave, type }) =
               <Save size={20} /> SALVAR
             </button>
           </div>
+          {generatedResult.length > 0 && (
+            <ShareButton
+              games={[{ id: 'novo', lotteryType: type, numbers: generatedResult, numDezenas, timestamp: Date.now(), cost: currentPrice }]}
+              label="COMPARTILHAR ESTE JOGO"
+              className="flex items-center justify-center gap-2 bg-sky-600 text-white py-4 px-6 rounded-2xl font-black hover:bg-sky-700 transition-all shadow-lg active:scale-95"
+            />
+          )}
         </div>
       </div>
     </div>

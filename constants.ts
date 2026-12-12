@@ -74,6 +74,13 @@ export const LOTTERY_CONFIGS: Record<LotteryType, LotteryConfig> = {
 };
 
 // Caixinha de apoio (Pix). Se pixKey estiver vazia, os botões de apoio não aparecem.
+// Endereço oficial do site: vai junto em toda mensagem compartilhada
+export const SITE_URL = 'https://virada-da-sorte.vercel.app';
+
+// Botão "Dar opinião": fica escondido enquanto o link estiver vazio
+// (pode ser um link de formulário do Google ou https://wa.me/55DDDNUMERO)
+export const FEEDBACK_URL = '';
+
 export const SUPPORT = {
   pixKey: '',
   name: 'Virada da Sorte',

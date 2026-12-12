@@ -1,8 +1,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { LotteryType, Game, User } from './types';
-import { LOTTERY_CONFIGS, SUPPORT } from './constants';
-import { Clover, History as HistoryIcon, LogIn, LogOut, Wallet, Info, Trophy, CloudMoon, ShieldAlert, CheckCircle2, Heart } from 'lucide-react';
+import { LOTTERY_CONFIGS, SUPPORT, FEEDBACK_URL } from './constants';
+import { Clover, History as HistoryIcon, LogIn, LogOut, Wallet, Info, Trophy, CloudMoon, ShieldAlert, CheckCircle2, Heart, MessageSquare } from 'lucide-react';
 import GameGenerator from './components/GameGenerator';
 import BudgetPlanner from './components/BudgetPlanner';
 import History from './components/History';
@@ -10,6 +10,8 @@ import LoginModal from './components/LoginModal';
 import DreamGenerator from './components/DreamGenerator';
 import SupportModal from './components/SupportModal';
 import BichoTable from './components/BichoTable';
+import ReceivedGames from './components/ReceivedGames';
+import { jogosDoLink, mesmoJogo } from './lib/compartilhar';
 
 const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'generate' | 'budget' | 'history' | 'dreams' | 'bicho'>('generate');
@@ -20,6 +22,17 @@ const App: React.FC = () => {
   const [isAdult, setIsAdult] = useState(false);
   const [support, setSupport] = useState<{ open: boolean; motivo?: string }>({ open: false });
   const openSupport = (motivo?: string) => setSupport({ open: true, motivo });
+  const [recebidos, setRecebidos] = useState<Game[]>([]);
+
+  const limparLink = () => {
+    if (window.location.hash) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  };
+  const fecharRecebidos = () => { setRecebidos([]); limparLink(); };
+  const salvarRecebidos = () => {
+    setHistory(prev => [...recebidos.filter(r => !prev.some(h => mesmoJogo(h, r))), ...prev].slice(0, 100));
+    fecharRecebidos();
+    setActiveTab('history');
+  };
 
   useEffect(() => {
     // nomes antigos (martins_*) são lidos uma vez para não perder o histórico de quem já usava
@@ -33,6 +46,10 @@ const App: React.FC = () => {
     }
     const adultStatus = localStorage.getItem('virada_is_adult') ?? localStorage.getItem('martins_is_adult');
     if (adultStatus === 'true') setIsAdult(true);
+    // alguém abriu um link de jogos compartilhados
+    const jogos = jogosDoLink(window.location.hash);
+    if (jogos.length > 0) setRecebidos(jogos);
+    else limparLink();
   }, []);
 
   useEffect(() => {
@@ -169,6 +186,8 @@ const App: React.FC = () => {
               })}
             </div>}
 
+            {recebidos.length > 0 && <ReceivedGames games={recebidos} onSave={salvarRecebidos} onClose={fecharRecebidos} />}
+
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
               {activeTab === 'generate' && <GameGenerator config={config} onSave={addGamesToHistory} type={selectedLottery} />}
               {activeTab === 'budget' && <BudgetPlanner config={config} onSave={addGamesToHistory} type={selectedLottery} />}
@@ -194,6 +213,11 @@ const App: React.FC = () => {
           <div className="flex flex-col md:items-end justify-center">
             <p className="text-emerald-500 font-bold mb-2">Simulação Educacional</p>
             <p className="text-slate-500 text-xs">Versão 2.6.0 • Gratuito, mantido por doações voluntárias</p>
+            {FEEDBACK_URL && (
+              <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-2 bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded-lg font-black text-xs transition-all">
+                <MessageSquare size={14} /> DAR OPINIÃO / SUGESTÃO
+              </a>
+            )}
             {SUPPORT.pixKey && (
               <button onClick={() => openSupport()} className="mt-3 inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-lg font-black text-xs transition-all">
                 <Heart size={14} /> APOIE O PROJETO
