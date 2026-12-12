@@ -99,6 +99,9 @@ REGRAS:
     return res.status(200).json(data);
   } catch (err: any) {
     console.error("Erro ao interpretar sonho:", err);
-    return res.status(500).json({ error: "Falha ao interpretar o sonho. Tente novamente." });
+    return res.status(500).json({
+      error: "Falha ao interpretar o sonho. Tente novamente.",
+      detalhe: String(err?.message || err).replace(/AIza[0-9A-Za-z_-]+/g, "[chave]").slice(0, 300),
+    });
   }
 }
