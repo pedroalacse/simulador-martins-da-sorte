@@ -110,7 +110,7 @@ const DreamGenerator: React.FC<DreamGeneratorProps> = ({ onSave }) => {
             <div>
               <h2 className="text-2xl font-black tracking-tight">Sonhos da Sorte 🍀</h2>
               <p className="text-emerald-100/60 text-xs font-bold uppercase tracking-widest mt-1">
-                Consultoria Cultural Virada da Sorte & Gemini AI
+                Consultoria Cultural Virada da Sorte
               </p>
             </div>
           </div>
