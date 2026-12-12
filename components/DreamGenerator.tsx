@@ -2,7 +2,6 @@
 import React, { useState } from 'react';
 import { LotteryConfig, Game, LotteryType } from '../types';
 import { LOTTERY_CONFIGS } from '../constants';
-import { GoogleGenAI, Type } from "@google/genai";
 import { CloudMoon, Sparkles, Wand2, Info, Save, HelpCircle, BookOpen, Quote, Loader2, Check, Footprints, Target } from 'lucide-react';
 
 interface DreamGeneratorProps {
@@ -53,78 +52,16 @@ const DreamGenerator: React.FC<DreamGeneratorProps> = ({ onSave }) => {
     setSavedTypes(new Set());
     
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-      
-      const prompt = `
-        Você é um assistente cultural brasileiro especializado em interpretação POPULAR de sonhos (estilo João Bidu/Almanaque).
-        O usuário sonhou com: "${dreamText}"
-
-        OBJETIVO:
-        Gerar uma interpretação simbólica, cultural e popular do sonho em formato JSON estrito.
-        Explique o significado, variações e apresente números tradicionalmente associados (Bicho, Federal e Loterias Caixa).
-
-        REGRAS:
-        - Use linguagem brasileira, popular e acolhedora.
-        - Não prometa ganhos. Uso recreativo e educativo.
-        - bicho.nome: Nome do bicho associado (ex: Cachorro, Leão).
-        - bicho.grupo: Grupo do bicho (1-25).
-        - bicho.dezenas: As 4 dezenas do grupo.
-        - bicho.dezena, bicho.centena, bicho.milhar: Exemplos de números da sorte baseados no sonho.
-      `;
-
-      const response = await ai.models.generateContent({
-        model: "gemini-3-pro-preview",
-        contents: [{ parts: [{ text: prompt }] }],
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              titulo: { type: Type.STRING },
-              significado: { type: Type.STRING },
-              variacoes: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    titulo: { type: Type.STRING },
-                    texto: { type: Type.STRING }
-                  },
-                  required: ["titulo", "texto"]
-                }
-              },
-              bicho: {
-                type: Type.OBJECT,
-                properties: {
-                  nome: { type: Type.STRING },
-                  grupo: { type: Type.INTEGER },
-                  dezenas: { type: Type.ARRAY, items: { type: Type.INTEGER } },
-                  dezena: { type: Type.INTEGER },
-                  centena: { type: Type.INTEGER },
-                  milhar: { type: Type.INTEGER },
-                  observacao: { type: Type.STRING }
-                },
-                required: ["nome", "grupo", "dezenas", "dezena", "centena", "milhar", "observacao"]
-              },
-              loterias_caixa_sugestoes: {
-                type: Type.OBJECT,
-                properties: {
-                  mega_sena: { type: Type.ARRAY, items: { type: Type.INTEGER } },
-                  quina: { type: Type.ARRAY, items: { type: Type.INTEGER } },
-                  lotofacil: { type: Type.ARRAY, items: { type: Type.INTEGER } },
-                  timemania: { type: Type.ARRAY, items: { type: Type.INTEGER } }
-                },
-                required: ["mega_sena", "quina", "lotofacil", "timemania"]
-              },
-              metodo: { type: Type.STRING },
-              aviso: { type: Type.STRING }
-            },
-            required: ["titulo", "significado", "variacoes", "bicho", "loterias_caixa_sugestoes", "metodo", "aviso"]
-          }
-        }
+      // A IA roda no servidor (api/sonhos.ts): a chave do Gemini nunca fica no navegador
+      const resp = await fetch('/api/sonhos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sonho: dreamText }),
       });
-
-      const data = JSON.parse(response.text || '{}') as AIDreamResponse;
+      const data = await resp.json() as AIDreamResponse & { error?: string };
+      if (!resp.ok || !data?.loterias_caixa_sugestoes) {
+        throw new Error(data?.error || `HTTP ${resp.status}`);
+      }
       
       // Ordenar números das loterias
       data.loterias_caixa_sugestoes.mega_sena.sort((a, b) => a - b);

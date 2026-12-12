@@ -1,116 +1,104 @@
 // api/sonhos.ts
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+// Interpreta o sonho no SERVIDOR (Vercel), para a chave do Gemini nunca ir para o navegador.
+// A chave fica só na variável de ambiente GEMINI_API_KEY da Vercel.
+import { GoogleGenAI, Type } from "@google/genai";
 
-const GEMINI_ENDPOINT =
-  "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro
-:generateContent";
+// Modelo pode ser trocado sem mexer no código: variável GEMINI_MODEL na Vercel.
+const MODEL = process.env.GEMINI_MODEL || "gemini-3-pro-preview";
+const MAX_SONHO = 1500; // limita o tamanho do texto para não gastar cota à toa
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
-  // CORS básico (pra evitar bloqueio do navegador)
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+const responseSchema = {
+  type: Type.OBJECT,
+  properties: {
+    titulo: { type: Type.STRING },
+    significado: { type: Type.STRING },
+    variacoes: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          titulo: { type: Type.STRING },
+          texto: { type: Type.STRING },
+        },
+        required: ["titulo", "texto"],
+      },
+    },
+    bicho: {
+      type: Type.OBJECT,
+      properties: {
+        nome: { type: Type.STRING },
+        grupo: { type: Type.INTEGER },
+        dezenas: { type: Type.ARRAY, items: { type: Type.INTEGER } },
+        dezena: { type: Type.INTEGER },
+        centena: { type: Type.INTEGER },
+        milhar: { type: Type.INTEGER },
+        observacao: { type: Type.STRING },
+      },
+      required: ["nome", "grupo", "dezenas", "dezena", "centena", "milhar", "observacao"],
+    },
+    loterias_caixa_sugestoes: {
+      type: Type.OBJECT,
+      properties: {
+        mega_sena: { type: Type.ARRAY, items: { type: Type.INTEGER } },
+        quina: { type: Type.ARRAY, items: { type: Type.INTEGER } },
+        lotofacil: { type: Type.ARRAY, items: { type: Type.INTEGER } },
+        timemania: { type: Type.ARRAY, items: { type: Type.INTEGER } },
+      },
+      required: ["mega_sena", "quina", "lotofacil", "timemania"],
+    },
+    metodo: { type: Type.STRING },
+    aviso: { type: Type.STRING },
+  },
+  required: ["titulo", "significado", "variacoes", "bicho", "loterias_caixa_sugestoes", "metodo", "aviso"],
+};
 
-  if (req.method === "OPTIONS") return res.status(204).end();
-  if (req.method !== "POST")
+export default async function handler(req: any, res: any) {
+  if (req.method !== "POST") {
     return res.status(405).json({ error: "Use POST" });
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "";
+  if (!apiKey) {
+    return res.status(500).json({
+      error: "Chave do Gemini não encontrada. Crie GEMINI_API_KEY nas variáveis de ambiente da Vercel e faça redeploy.",
+    });
+  }
 
   try {
-    const apiKey =
-      process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "";
-
-    if (!apiKey) {
-      return res.status(500).json({
-        error:
-          "Chave do Gemini não encontrada. Crie GEMINI_API_KEY (ou GOOGLE_API_KEY) na Vercel e redeploy.",
-      });
-    }
-
-    const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
-    const sonho = (body?.sonho || "").toString().trim();
-
+    const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+    const sonho = String(body.sonho || "").trim().slice(0, MAX_SONHO);
     if (!sonho) {
-      return res.status(400).json({ error: "Envie { sonho: '...' }" });
+      return res.status(400).json({ error: "Descreva o sonho." });
     }
 
     const prompt = `
-Você é o “Martins da Sorte – Sonhos da Sorte”.
-Tarefa:
-1) Interprete o sonho em português do Brasil (tom cultural/folclórico, educativo).
-2) Identifique o ANIMAL do Jogo do Bicho mais associado ao sonho e entregue:
-   - BICHO (nome)
-   - GRUPO (1–25)
-   - DEZENA (00–99)
-   - CENTENA (000–999)
-   - MILHAR (0000–9999)
-3) Gere palpites para loterias da Caixa (somente números):
-   - Mega-Sena (6 números 01–60)
-   - Quina (5 números 01–80)
-   - Lotofácil (15 números 01–25)
-   - Timemania (10 números 01–80)
-Formato de saída: JSON com as chaves:
-{
-  "titulo": string,
-  "interpretacao": string,
-  "bicho": { "nome": string, "grupo": number, "dezena": string, "centena": string, "milhar": string },
-  "loterias": {
-    "megasena": number[],
-    "quina": number[],
-    "lotofacil": number[],
-    "timemania": number[]
-  },
-  "fraseFinal": string
-}
-Frase final (use exatamente):
-"🍀 Boa sorte!
-Se um dia a sorte bater à sua porta,
-lembre de nós do Martins da Sorte.
-Se quiser apoiar o projeto, considere fazer uma doação ao site."
-Sonho do usuário: """${sonho}"""
-    `.trim();
+Você é um assistente cultural brasileiro especializado em interpretação POPULAR de sonhos (estilo João Bidu/Almanaque).
+O usuário sonhou com: """${sonho}"""
 
-    const payload = {
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.7, maxOutputTokens: 1024 },
-    };
+OBJETIVO:
+Gerar uma interpretação simbólica, cultural e popular do sonho em formato JSON estrito.
+Explique o significado, variações e apresente números tradicionalmente associados (Bicho, Federal e Loterias Caixa).
 
-    const resp = await fetch(`${GEMINI_ENDPOINT}?key=${apiKey}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+REGRAS:
+- Use linguagem brasileira, popular e acolhedora.
+- Não prometa ganhos. Uso recreativo e educativo.
+- bicho.nome: Nome do bicho associado (ex: Cachorro, Leão).
+- bicho.grupo: Grupo do bicho (1-25).
+- bicho.dezenas: As 4 dezenas do grupo.
+- bicho.dezena, bicho.centena, bicho.milhar: Exemplos de números da sorte baseados no sonho.
+`.trim();
+
+    const ai = new GoogleGenAI({ apiKey });
+    const response = await ai.models.generateContent({
+      model: MODEL,
+      contents: [{ parts: [{ text: prompt }] }],
+      config: { responseMimeType: "application/json", responseSchema },
     });
 
-    const data: any = await resp.json();
-
-    if (!resp.ok) {
-      return res.status(resp.status).json({
-        error: "Gemini retornou erro",
-        details: data,
-      });
-    }
-
-    const text =
-      data?.candidates?.[0]?.content?.parts?.map((p: any) => p?.text || "").join("") ||
-      "";
-
-    // Tenta extrair JSON (o modelo às vezes vem com texto junto)
-    const start = text.indexOf("{");
-    const end = text.lastIndexOf("}");
-    const jsonStr = start !== -1 && end !== -1 ? text.slice(start, end + 1) : "";
-
-    if (!jsonStr) {
-      return res.status(200).json({
-        raw: text,
-        warning: "Não consegui extrair JSON limpo; retornando texto bruto.",
-      });
-    }
-
-    const parsed = JSON.parse(jsonStr);
-    return res.status(200).json(parsed);
+    const data = JSON.parse(response.text || "{}");
+    return res.status(200).json(data);
   } catch (err: any) {
-    return res.status(500).json({
-      error: "Falha ao interpretar",
-      details: err?.message || String(err),
-    });
+    console.error("Erro ao interpretar sonho:", err);
+    return res.status(500).json({ error: "Falha ao interpretar o sonho. Tente novamente." });
   }
 }
