@@ -4,7 +4,7 @@
 import { GoogleGenAI, Type } from "@google/genai";
 
 // Modelo pode ser trocado sem mexer no código: variável GEMINI_MODEL na Vercel.
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.1-pro-preview";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.6-flash";
 const MAX_SONHO = 1500; // limita o tamanho do texto para não gastar cota à toa
 
 const responseSchema = {
