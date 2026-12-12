@@ -72,3 +72,10 @@ export const LOTTERY_CONFIGS: Record<LotteryType, LotteryConfig> = {
     ]
   }
 };
+
+// Caixinha de apoio (Pix). Se pixKey estiver vazia, os botões de apoio não aparecem.
+export const SUPPORT = {
+  pixKey: '',
+  name: 'Martins da Sorte',
+  city: 'Brasil',
+};

@@ -1,13 +1,14 @@
 
 import React, { useState, useEffect } from 'react';
 import { LotteryType, Game, User } from './types';
-import { LOTTERY_CONFIGS } from './constants';
-import { Clover, History as HistoryIcon, LogIn, LogOut, Wallet, Info, Trophy, CloudMoon, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import { LOTTERY_CONFIGS, SUPPORT } from './constants';
+import { Clover, History as HistoryIcon, LogIn, LogOut, Wallet, Info, Trophy, CloudMoon, ShieldAlert, CheckCircle2, Heart } from 'lucide-react';
 import GameGenerator from './components/GameGenerator';
 import BudgetPlanner from './components/BudgetPlanner';
 import History from './components/History';
 import LoginModal from './components/LoginModal';
 import DreamGenerator from './components/DreamGenerator';
+import SupportModal from './components/SupportModal';
 
 const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'generate' | 'budget' | 'history' | 'dreams'>('generate');
@@ -16,6 +17,8 @@ const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isAdult, setIsAdult] = useState(false);
+  const [support, setSupport] = useState<{ open: boolean; motivo?: string }>({ open: false });
+  const openSupport = (motivo?: string) => setSupport({ open: true, motivo });
 
   useEffect(() => {
     const saved = localStorage.getItem('martins_history');
@@ -87,12 +90,19 @@ const App: React.FC = () => {
             </button>
           </nav>
 
-          <div className="hidden md:block">
+          <div className="flex items-center gap-2">
+            {SUPPORT.pixKey && (
+              <button onClick={() => openSupport()} className="flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 px-3 py-2 rounded-lg font-black text-sm shadow-md transition-all whitespace-nowrap">
+                <Heart size={16} /> Apoie
+              </button>
+            )}
+            <div className="hidden md:block">
             {user ? (
               <button onClick={() => setUser(null)} className="p-2 hover:bg-emerald-700 rounded-full transition-colors"><LogOut size={20} /></button>
             ) : (
               <button onClick={() => setIsLoginModalOpen(true)} className="bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-lg font-bold text-sm shadow-md transition-all">Login</button>
             )}
+            </div>
           </div>
         </div>
       </header>
@@ -104,7 +114,7 @@ const App: React.FC = () => {
           <div className="flex-grow">
             <h3 className="font-black text-amber-900 text-sm">AVISO DE RESPONSABILIDADE</h3>
             <p className="text-xs text-amber-800 leading-relaxed">
-              Este é um simulador matemático para fins educacionais. Não realizamos apostas, não aceitamos dinheiro e não garantimos prêmios. 
+              Este é um simulador matemático para fins educacionais. Não realizamos nem recebemos apostas e não garantimos prêmios. O uso é gratuito; doações são voluntárias e não dão nenhuma vantagem. 
               Loterias são jogos de azar. Jogue com moderação e apenas o que puder perder. <strong>Organize seus jogos, evite padrões extremos.</strong>
             </p>
           </div>
@@ -155,7 +165,7 @@ const App: React.FC = () => {
               {activeTab === 'generate' && <GameGenerator config={config} onSave={addGamesToHistory} type={selectedLottery} />}
               {activeTab === 'budget' && <BudgetPlanner config={config} onSave={addGamesToHistory} type={selectedLottery} />}
               {activeTab === 'dreams' && <DreamGenerator config={config} onSave={addGamesToHistory} type={selectedLottery} />}
-              {activeTab === 'history' && <History history={history} onClear={() => setHistory([])} />}
+              {activeTab === 'history' && <History history={history} onClear={() => setHistory([])} onSupport={SUPPORT.pixKey ? openSupport : undefined} />}
             </div>
           </>
         )}
@@ -174,12 +184,18 @@ const App: React.FC = () => {
           </div>
           <div className="flex flex-col md:items-end justify-center">
             <p className="text-emerald-500 font-bold mb-2">Simulação Educacional</p>
-            <p className="text-slate-500 text-xs">Versão 2.5.0 • Sem fins lucrativos</p>
+            <p className="text-slate-500 text-xs">Versão 2.6.0 • Gratuito, mantido por doações voluntárias</p>
+            {SUPPORT.pixKey && (
+              <button onClick={() => openSupport()} className="mt-3 inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-lg font-black text-xs transition-all">
+                <Heart size={14} /> APOIE O PROJETO
+              </button>
+            )}
             <p className="text-slate-600 text-[10px] mt-4 uppercase tracking-widest">© {new Date().getFullYear()} MARTINS DA SORTE</p>
           </div>
         </div>
       </footer>
 
+      {support.open && <SupportModal motivo={support.motivo} onClose={() => setSupport({ open: false })} />}
       {isLoginModalOpen && <LoginModal onClose={() => setIsLoginModalOpen(false)} onLogin={(u) => { setUser(u); setIsLoginModalOpen(false); }} />}
     </div>
   );
