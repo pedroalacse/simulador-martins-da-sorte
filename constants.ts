@@ -79,7 +79,7 @@ export const SITE_URL = 'https://virada-da-sorte.vercel.app';
 
 // Botão "Dar opinião": fica escondido enquanto o link estiver vazio
 // (pode ser um link de formulário do Google ou https://wa.me/55DDDNUMERO)
-export const FEEDBACK_URL = '';
+export const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSd87uFTT_9RcKn5d9WfK8kJkcKCKY5ZDOcXAP4APGW7YdqHdA/viewform';
 
 export const SUPPORT = {
   pixKey: '',
