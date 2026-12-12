@@ -9,9 +9,10 @@ import History from './components/History';
 import LoginModal from './components/LoginModal';
 import DreamGenerator from './components/DreamGenerator';
 import SupportModal from './components/SupportModal';
+import BichoTable from './components/BichoTable';
 
 const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'generate' | 'budget' | 'history' | 'dreams'>('generate');
+  const [activeTab, setActiveTab] = useState<'generate' | 'budget' | 'history' | 'dreams' | 'bicho'>('generate');
   const [selectedLottery, setSelectedLottery] = useState<LotteryType>('MEGA_SENA');
   const [history, setHistory] = useState<Game[]>([]);
   const [user, setUser] = useState<User | null>(null);
@@ -84,6 +85,12 @@ const App: React.FC = () => {
               <CloudMoon size={16} /> Sonhos da Sorte 🍀
             </button>
             <button 
+              onClick={() => setActiveTab('bicho')}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap ${activeTab === 'bicho' ? 'bg-white text-emerald-800 shadow-md' : 'hover:bg-emerald-700/50'}`}
+            >
+              🐾 Tabela do Bicho
+            </button>
+            <button 
               onClick={() => setActiveTab('history')}
               className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap ${activeTab === 'history' ? 'bg-white text-emerald-800 shadow-md' : 'hover:bg-emerald-700/50'}`}
             >
@@ -141,8 +148,8 @@ const App: React.FC = () => {
           </div>
         ) : (
           <>
-            {/* Lottery Selector */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            {/* Lottery Selector (não aparece na Tabela do Bicho) */}
+            {activeTab !== 'bicho' && <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
               {(Object.keys(LOTTERY_CONFIGS) as LotteryType[]).map((type) => {
                 const cfg = LOTTERY_CONFIGS[type];
                 const active = selectedLottery === type;
@@ -160,12 +167,13 @@ const App: React.FC = () => {
                   </button>
                 );
               })}
-            </div>
+            </div>}
 
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
               {activeTab === 'generate' && <GameGenerator config={config} onSave={addGamesToHistory} type={selectedLottery} />}
               {activeTab === 'budget' && <BudgetPlanner config={config} onSave={addGamesToHistory} type={selectedLottery} />}
               {activeTab === 'dreams' && <DreamGenerator config={config} onSave={addGamesToHistory} type={selectedLottery} />}
+              {activeTab === 'bicho' && <BichoTable />}
               {activeTab === 'history' && <History history={history} onClear={() => setHistory([])} onSupport={SUPPORT.pixKey ? openSupport : undefined} />}
             </div>
           </>
