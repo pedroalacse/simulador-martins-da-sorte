@@ -165,6 +165,8 @@ const App: React.FC = () => {
           </div>
         ) : (
           <>
+            {recebidos.length > 0 && <ReceivedGames games={recebidos} onSave={salvarRecebidos} onClose={fecharRecebidos} />}
+
             {/* Lottery Selector (não aparece na Tabela do Bicho) */}
             {activeTab !== 'bicho' && <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
               {(Object.keys(LOTTERY_CONFIGS) as LotteryType[]).map((type) => {
@@ -185,8 +187,6 @@ const App: React.FC = () => {
                 );
               })}
             </div>}
-
-            {recebidos.length > 0 && <ReceivedGames games={recebidos} onSave={salvarRecebidos} onClose={fecharRecebidos} />}
 
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
               {activeTab === 'generate' && <GameGenerator config={config} onSave={addGamesToHistory} type={selectedLottery} />}
