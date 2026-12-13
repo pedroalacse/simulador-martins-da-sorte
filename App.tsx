@@ -133,35 +133,24 @@ const App: React.FC = () => {
       </header>
 
       <main className="flex-grow max-w-7xl mx-auto w-full px-4 py-6">
-        {/* Compliance Warning */}
-        <div className="mb-6 bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-xl shadow-sm flex flex-col sm:flex-row gap-4 items-center">
-          <ShieldAlert className="text-amber-600 flex-shrink-0" size={32} />
-          <div className="flex-grow">
-            <h3 className="font-black text-amber-900 text-sm">AVISO DE RESPONSABILIDADE</h3>
-            <p className="text-xs text-amber-800 leading-relaxed">
-              Este é um simulador matemático para fins educacionais. Não realizamos nem recebemos apostas e não garantimos prêmios. O uso é gratuito; doações são voluntárias e não dão nenhuma vantagem. 
-              Loterias são jogos de azar. Jogue com moderação e apenas o que puder perder. <strong>Organize seus jogos, evite padrões extremos.</strong>
-            </p>
-          </div>
-          <div className="flex items-center gap-3 bg-white px-4 py-3 rounded-xl border border-amber-200 shadow-inner w-full sm:w-auto">
-            <input 
-              type="checkbox" 
-              id="age-gate" 
-              checked={isAdult} 
-              onChange={(e) => handleAgeGate(e.target.checked)}
-              className="w-5 h-5 accent-emerald-600 cursor-pointer"
-            />
-            <label htmlFor="age-gate" className="text-xs font-bold text-slate-700 cursor-pointer select-none">Sou maior de 18 anos</label>
-          </div>
-        </div>
-
+        {/* Aviso de idade: só aparece até a pessoa confirmar que tem 18 anos */}
         {!isAdult ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center space-y-4">
-            <div className="bg-slate-200 p-8 rounded-full">
-              <ShieldAlert size={64} className="text-slate-400" />
-            </div>
-            <h2 className="text-2xl font-black text-slate-800">Acesso Restrito</h2>
-            <p className="text-slate-500 max-w-md">Você precisa confirmar que possui mais de 18 anos para utilizar as ferramentas de simulação do Marjosompe da Sorte.</p>
+          <div className="max-w-md mx-auto my-6 sm:my-12 bg-white border border-amber-200 rounded-2xl shadow-sm p-5 text-center space-y-3">
+            <ShieldAlert className="text-amber-500 mx-auto" size={36} />
+            <h2 className="text-lg font-black text-slate-800">Só para maiores de 18 anos</h2>
+            <p className="text-sm text-slate-600 leading-snug">
+              Simulador educativo: não fazemos apostas nem garantimos prêmios. Loteria é jogo de azar, jogue com moderação.
+            </p>
+            <label htmlFor="age-gate" className="flex items-center justify-center gap-3 bg-emerald-50 border border-emerald-200 px-4 py-3 rounded-xl cursor-pointer select-none">
+              <input
+                type="checkbox"
+                id="age-gate"
+                checked={isAdult}
+                onChange={(e) => handleAgeGate(e.target.checked)}
+                className="w-5 h-5 accent-emerald-600 cursor-pointer"
+              />
+              <span className="text-sm font-bold text-slate-700">Sou maior de 18 anos</span>
+            </label>
           </div>
         ) : (
           <>
@@ -208,6 +197,9 @@ const App: React.FC = () => {
             </div>
             <p className="text-slate-400 text-sm leading-relaxed">
               O simulador Marjosompe da Sorte é uma ferramenta de estudo probabilístico. Nosso objetivo é mostrar o custo real das combinações e ajudar o usuário a organizar seus jogos de forma consciente.
+            </p>
+            <p className="text-slate-500 text-xs leading-relaxed mt-3">
+              Só para maiores de 18 anos. Não fazemos apostas nem garantimos prêmios; doações são voluntárias e não dão vantagem. Loteria é jogo de azar: jogue com moderação e só o que puder perder.
             </p>
           </div>
           <div className="flex flex-col md:items-end justify-center">
