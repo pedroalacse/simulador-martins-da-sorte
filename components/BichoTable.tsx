@@ -102,7 +102,7 @@ const BichoTable: React.FC = () => {
           <Info className="text-amber-600 flex-shrink-0" size={20} />
           <p className="text-xs text-amber-900 leading-relaxed">
             <strong>Conteúdo cultural e informativo.</strong> Esta é a tabela tradicional da cultura popular brasileira.
-            O jogo do bicho é contravenção penal no Brasil: o Virada da Sorte não organiza, não recebe e não intermedia apostas.
+            O jogo do bicho é contravenção penal no Brasil: o Marjosompe da Sorte não organiza, não recebe e não intermedia apostas.
             Para jogar de forma legal, procure as loterias oficiais da Caixa.
           </p>
         </div>

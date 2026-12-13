@@ -38,7 +38,7 @@ const SupportModal: React.FC<SupportModalProps> = ({ onClose, motivo }) => {
           <div className="w-14 h-14 bg-white rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg">
             <Heart className="text-emerald-700 w-7 h-7" />
           </div>
-          <h2 className="text-2xl font-black">Apoie o Virada da Sorte 🍀</h2>
+          <h2 className="text-2xl font-black">Apoie o Marjosompe da Sorte 🍀</h2>
           {motivo && <p className="text-emerald-50 text-sm mt-2 font-semibold">{motivo}</p>}
         </div>
 

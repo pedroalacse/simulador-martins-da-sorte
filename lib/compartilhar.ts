@@ -24,7 +24,7 @@ export function textoDosJogos(games: Game[]): string {
     const data = new Date(g.timestamp).toLocaleDateString('pt-BR');
     return `*${cfg.name}* (${g.numDezenas} dezenas, ${data})\n${g.numbers.map(dois).join(' - ')}`;
   });
-  const titulo = lista.length === 1 ? '🍀 Meu jogo no Virada da Sorte' : `🍀 Meus ${lista.length} jogos no Virada da Sorte`;
+  const titulo = lista.length === 1 ? '🍀 Meu jogo no Marjosompe da Sorte' : `🍀 Meus ${lista.length} jogos no Marjosompe da Sorte`;
   const resto = games.length > lista.length ? `\n\n(+${games.length - lista.length} jogos não couberam nesta mensagem)` : '';
   return `${titulo}\n\n${linhas.join('\n\n')}${resto}\n\n👉 Abra o link para conferir os resultados ou montar os seus jogos:\n${linkDosJogos(lista)}`;
 }

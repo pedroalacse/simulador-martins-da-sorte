@@ -77,7 +77,7 @@ const App: React.FC = () => {
               <Clover className="text-emerald-700 w-7 h-7" />
             </div>
             <div>
-              <h1 className="text-xl md:text-2xl font-black tracking-tight leading-none">VIRADA DA SORTE</h1>
+              <h1 className="text-xl md:text-2xl font-black tracking-tight leading-none">MARJOSOMPE DA SORTE</h1>
               <p className="text-[10px] text-emerald-200 uppercase font-bold tracking-widest mt-1">Simulador Educacional • 18+</p>
             </div>
           </div>
@@ -161,7 +161,7 @@ const App: React.FC = () => {
               <ShieldAlert size={64} className="text-slate-400" />
             </div>
             <h2 className="text-2xl font-black text-slate-800">Acesso Restrito</h2>
-            <p className="text-slate-500 max-w-md">Você precisa confirmar que possui mais de 18 anos para utilizar as ferramentas de simulação do Virada da Sorte.</p>
+            <p className="text-slate-500 max-w-md">Você precisa confirmar que possui mais de 18 anos para utilizar as ferramentas de simulação do Marjosompe da Sorte.</p>
           </div>
         ) : (
           <>
@@ -204,10 +204,10 @@ const App: React.FC = () => {
           <div>
             <div className="flex items-center gap-2 mb-4">
               <Clover className="text-emerald-500" />
-              <span className="font-black text-xl">VIRADA DA SORTE</span>
+              <span className="font-black text-xl">MARJOSOMPE DA SORTE</span>
             </div>
             <p className="text-slate-400 text-sm leading-relaxed">
-              O simulador Virada da Sorte é uma ferramenta de estudo probabilístico. Nosso objetivo é mostrar o custo real das combinações e ajudar o usuário a organizar seus jogos de forma consciente.
+              O simulador Marjosompe da Sorte é uma ferramenta de estudo probabilístico. Nosso objetivo é mostrar o custo real das combinações e ajudar o usuário a organizar seus jogos de forma consciente.
             </p>
           </div>
           <div className="flex flex-col md:items-end justify-center">
@@ -223,7 +223,7 @@ const App: React.FC = () => {
                 <Heart size={14} /> APOIE O PROJETO
               </button>
             )}
-            <p className="text-slate-600 text-[10px] mt-4 uppercase tracking-widest">© {new Date().getFullYear()} VIRADA DA SORTE</p>
+            <p className="text-slate-600 text-[10px] mt-4 uppercase tracking-widest">© {new Date().getFullYear()} MARJOSOMPE DA SORTE</p>
           </div>
         </div>
       </footer>

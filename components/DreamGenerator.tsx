@@ -110,7 +110,7 @@ const DreamGenerator: React.FC<DreamGeneratorProps> = ({ onSave }) => {
             <div>
               <h2 className="text-2xl font-black tracking-tight">Sonhos da Sorte 🍀</h2>
               <p className="text-emerald-100/60 text-xs font-bold uppercase tracking-widest mt-1">
-                Consultoria Cultural Virada da Sorte
+                Consultoria Cultural Marjosompe da Sorte
               </p>
             </div>
           </div>
@@ -303,7 +303,7 @@ const DreamGenerator: React.FC<DreamGeneratorProps> = ({ onSave }) => {
                 <div className="flex gap-3 pt-4 border-t border-slate-200">
                   <Info size={18} className="text-amber-500 flex-shrink-0" />
                   <p className="text-[10px] text-slate-500 font-medium leading-relaxed">
-                    <strong>AVISO:</strong> {aiResult.aviso} O Virada da Sorte é apenas um simulador educativo. Loterias são jogos de azar. Jogue com moderação.
+                    <strong>AVISO:</strong> {aiResult.aviso} O Marjosompe da Sorte é apenas um simulador educativo. Loterias são jogos de azar. Jogue com moderação.
                   </p>
                 </div>
               </div>
