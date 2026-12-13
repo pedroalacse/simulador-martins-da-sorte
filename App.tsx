@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { LotteryType, Game, User } from './types';
 import { LOTTERY_CONFIGS, SUPPORT, FEEDBACK_URL } from './constants';
-import { Clover, History as HistoryIcon, LogIn, LogOut, Wallet, Info, Trophy, CloudMoon, ShieldAlert, CheckCircle2, Heart, MessageSquare } from 'lucide-react';
+import { Clover, History as HistoryIcon, LogIn, LogOut, Wallet, Info, Trophy, CloudMoon, ShieldAlert, CheckCircle2, Heart, MessageSquare, PawPrint } from 'lucide-react';
 import GameGenerator from './components/GameGenerator';
 import BudgetPlanner from './components/BudgetPlanner';
 import History from './components/History';
@@ -105,7 +105,7 @@ const App: React.FC = () => {
               onClick={() => setActiveTab('bicho')}
               className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap ${activeTab === 'bicho' ? 'bg-white text-emerald-800 shadow-md' : 'hover:bg-emerald-700/50'}`}
             >
-              🐾 Tabela do Bicho
+              <PawPrint size={16} /> Tabela do Bicho
             </button>
             <button 
               onClick={() => setActiveTab('history')}
