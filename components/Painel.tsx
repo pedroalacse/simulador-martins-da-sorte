@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Lock, RefreshCw, LogOut } from 'lucide-react';
+import { ArrowLeft, Lock, RefreshCw, LogOut } from 'lucide-react';
 
 interface Local { pais: string; estado: string; cidade: string; total: number }
 interface Dados {
@@ -14,6 +14,9 @@ const ESTADOS: Record<string, string> = {
   RO: 'Rondônia', RR: 'Roraima', SC: 'Santa Catarina', SP: 'São Paulo', SE: 'Sergipe', TO: 'Tocantins',
 };
 const SENHA = 'painel_senha';
+// só faz o botão "Painel" aparecer neste aparelho; quem protege os dados é a senha no servidor
+const ADMIN = 'painel_admin';
+const voltar = () => { window.location.hash = ''; };
 
 const nomePais = (c: string) => {
   if (!c) return 'Não identificado';
@@ -60,7 +63,7 @@ const Painel: React.FC = () => {
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(false);
 
-  const sair = () => { sessionStorage.removeItem(SENHA); setSenha(''); setDados(null); setErro(''); };
+  const sair = () => { sessionStorage.removeItem(SENHA); localStorage.removeItem(ADMIN); setSenha(''); setDados(null); setErro(''); };
 
   const carregar = useCallback(async (sinal?: AbortSignal) => {
     if (!senha) return;
@@ -74,7 +77,7 @@ const Painel: React.FC = () => {
       if (!r.ok) {
         setErro(d.error || 'Não consegui abrir o painel.');
         if (r.status === 401 || r.status === 429) { sessionStorage.removeItem(SENHA); setSenha(''); setDados(null); }
-      } else { sessionStorage.setItem(SENHA, senha); setDados(d); setErro(''); }
+      } else { sessionStorage.setItem(SENHA, senha); localStorage.setItem(ADMIN, '1'); setDados(d); setErro(''); }
     } catch {
       if (!sinal?.aborted) setErro('Sem conexão. Tente de novo.');
     }
@@ -97,6 +100,7 @@ const Painel: React.FC = () => {
         </label>
         {erro && <p role="alert" className="text-sm text-red-700">{erro}</p>}
         <button className="w-full bg-emerald-700 hover:bg-emerald-600 text-white font-black rounded-xl py-3">Entrar</button>
+        <button type="button" onClick={voltar} className="w-full text-sm font-bold text-slate-600 hover:text-slate-800 py-1">Voltar ao simulador</button>
       </form>
     </main>
   );
@@ -107,7 +111,8 @@ const Painel: React.FC = () => {
       <div className="max-w-5xl mx-auto space-y-4">
         <header className="flex items-center justify-between gap-2">
           <h1 className="font-black text-xl text-slate-800">Painel de visitas</h1>
-          <div className="flex gap-1">
+          <div className="flex items-center gap-1">
+            <button onClick={voltar} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-bold hover:bg-slate-200 text-slate-600"><ArrowLeft size={16} /> Simulador</button>
             <button onClick={() => carregar()} aria-label="Atualizar" className="p-2 rounded-lg hover:bg-slate-200 text-slate-600"><RefreshCw size={18} className={carregando ? 'animate-spin' : ''} /></button>
             <button onClick={sair} aria-label="Sair" className="p-2 rounded-lg hover:bg-slate-200 text-slate-600"><LogOut size={18} /></button>
           </div>

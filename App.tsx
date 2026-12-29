@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { LotteryType, Game, User } from './types';
 import { LOTTERY_CONFIGS, SUPPORT, FEEDBACK_URL } from './constants';
-import { Clover, History as HistoryIcon, LogIn, LogOut, Wallet, Info, Trophy, CloudMoon, ShieldAlert, CheckCircle2, Heart, MessageSquare, PawPrint, BarChart3 } from 'lucide-react';
+import { Clover, History as HistoryIcon, LogIn, LogOut, Wallet, Info, Trophy, CloudMoon, ShieldAlert, CheckCircle2, Heart, MessageSquare, PawPrint, BarChart3, Lock } from 'lucide-react';
 import GameGenerator from './components/GameGenerator';
 import BudgetPlanner from './components/BudgetPlanner';
 import History from './components/History';
@@ -21,6 +21,8 @@ const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isAdult, setIsAdult] = useState(false);
+  // aparece só no aparelho em que o dono já entrou no painel com a senha
+  const [isAdmin] = useState(() => localStorage.getItem('painel_admin') === '1');
   const [support, setSupport] = useState<{ open: boolean; motivo?: string }>({ open: false });
   const openSupport = (motivo?: string) => setSupport({ open: true, motivo });
   const [recebidos, setRecebidos] = useState<Game[]>([]);
@@ -228,6 +230,11 @@ const App: React.FC = () => {
         </div>
       </footer>
 
+      {isAdmin && (
+        <button onClick={() => { window.location.hash = 'painel'; }} className="fixed bottom-4 right-4 z-40 flex items-center gap-2 bg-emerald-800 hover:bg-emerald-700 text-white border-2 border-white px-4 py-3 rounded-full font-black text-sm shadow-xl transition-all">
+          <Lock size={16} /> Painel
+        </button>
+      )}
       {support.open && <SupportModal motivo={support.motivo} onClose={() => setSupport({ open: false })} />}
       {isLoginModalOpen && <LoginModal onClose={() => setIsLoginModalOpen(false)} onLogin={(u) => { setUser(u); setIsLoginModalOpen(false); }} />}
     </div>
