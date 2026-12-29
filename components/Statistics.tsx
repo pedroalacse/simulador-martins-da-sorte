@@ -89,7 +89,20 @@ const Statistics: React.FC = () => {
       <div className="p-5 md:p-8 border-b border-slate-100 bg-slate-50/50 space-y-4">
         <div>
           <h2 className="text-2xl font-black text-slate-800 tracking-tight">Estatísticas da Mega-Sena</h2>
-          <p className="text-sm text-slate-500 font-medium">As dezenas que mais e menos saíram até o concurso {dados.ate} ({dados.dataAte}).</p>
+          <p className="text-sm text-slate-500 font-medium">As dezenas que mais e menos saíram.</p>
+          <dl className="mt-3 grid grid-cols-2 gap-2 max-w-md">
+            <div className="bg-white border border-slate-200 rounded-xl px-3 py-2">
+              <dt className="text-xs text-slate-500">Primeiro concurso</dt>
+              <dd className="font-black text-slate-800">11/03/1996</dd>
+              <dd className="text-xs text-slate-500">nº 1</dd>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-xl px-3 py-2">
+              <dt className="text-xs text-slate-500">Último concurso</dt>
+              <dd className="font-black text-slate-800">{dados.dataAte}</dd>
+              <dd className="text-xs text-slate-500">nº {dados.ate}</dd>
+            </div>
+          </dl>
+          <p className="mt-2 text-xs text-slate-500">Atualiza sozinho com os sorteios novos da Caixa.</p>
           {busca === 'buscando' && <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500"><Loader2 size={12} className="animate-spin" /> Procurando sorteios novos na Caixa...</p>}
           {busca === 'erro' && <p className="mt-1 text-xs text-amber-700">Não consegui falar com a Caixa agora. Pode faltar algum sorteio recente.</p>}
         </div>
@@ -138,7 +151,7 @@ const Statistics: React.FC = () => {
 
         {aba === 'virada' && (
           <>
-            <p className="text-sm text-slate-600">{dados.virada.length} edições, desde 2009.</p>
+            <p className="text-sm text-slate-600">{dados.virada.length} edições: a primeira em {dados.virada[0].data} e a última em {dados.virada[dados.virada.length - 1].data}.</p>
             <div className="grid md:grid-cols-2 gap-4">
               <Cartao titulo="Mais repetidas" icone={<TrendingUp size={18} className="text-emerald-600" />}><Grupos contagem={virada} minimo={3} /></Cartao>
               <Cartao titulo="Nunca saíram na Virada" icone={<Ban size={18} className="text-slate-500" />}>
