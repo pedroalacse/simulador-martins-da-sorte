@@ -207,7 +207,7 @@ const App: React.FC = () => {
               O simulador Marjosompe da Sorte é uma ferramenta de estudo probabilístico. Nosso objetivo é mostrar o custo real das combinações e ajudar o usuário a organizar seus jogos de forma consciente.
             </p>
             <p className="text-slate-500 text-xs leading-relaxed mt-3">
-              Só para maiores de 18 anos. Não fazemos apostas nem garantimos prêmios; doações são voluntárias e não dão vantagem. Loteria é jogo de azar: jogue com moderação e só o que puder perder.
+              Só para maiores de 18 anos. Não fazemos apostas nem garantimos prêmios; doações são voluntárias e não dão vantagem. Loteria é jogo de azar: jogue com moderação e só o que puder perder. Contamos as visitas de forma anônima, com a cidade aproximada, sem guardar nome nem IP.
             </p>
           </div>
           <div className="flex flex-col md:items-end justify-center">

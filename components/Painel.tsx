@@ -1,0 +1,154 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { Lock, RefreshCw, LogOut } from 'lucide-react';
+
+interface Local { pais: string; estado: string; cidade: string; total: number }
+interface Dados {
+  online: number; onlineLocais: Local[]; visitas: number; pessoas: number; locais: Local[];
+  dias: { dia: string; visitas: number }[];
+}
+const PERIODOS = [['hoje', 'Hoje'], ['7', '7 dias'], ['30', '30 dias'], ['total', 'Tudo']] as const;
+const ESTADOS: Record<string, string> = {
+  AC: 'Acre', AL: 'Alagoas', AP: 'Amapá', AM: 'Amazonas', BA: 'Bahia', CE: 'Ceará', DF: 'Distrito Federal', ES: 'Espírito Santo',
+  GO: 'Goiás', MA: 'Maranhão', MT: 'Mato Grosso', MS: 'Mato Grosso do Sul', MG: 'Minas Gerais', PA: 'Pará', PB: 'Paraíba',
+  PR: 'Paraná', PE: 'Pernambuco', PI: 'Piauí', RJ: 'Rio de Janeiro', RN: 'Rio Grande do Norte', RS: 'Rio Grande do Sul',
+  RO: 'Rondônia', RR: 'Roraima', SC: 'Santa Catarina', SP: 'São Paulo', SE: 'Sergipe', TO: 'Tocantins',
+};
+const SENHA = 'painel_senha';
+
+const nomePais = (c: string) => {
+  if (!c) return 'Não identificado';
+  try { return new Intl.DisplayNames(['pt-BR'], { type: 'region' }).of(c) || c; } catch { return c; }
+};
+const nomeEstado = (l: Local) => (l.pais === 'BR' && ESTADOS[l.estado]) || l.estado || 'Não identificado';
+
+function agrupar(locais: Local[], nome: (l: Local) => string) {
+  const m = new Map<string, number>();
+  locais.forEach((l) => m.set(nome(l), (m.get(nome(l)) || 0) + l.total));
+  return [...m].sort((a, b) => b[1] - a[1]);
+}
+
+const Lista: React.FC<{ titulo: string; itens: [string, number][] }> = ({ titulo, itens }) => {
+  const maior = itens[0]?.[1] || 1;
+  return (
+    <section className="bg-white border border-slate-200 rounded-2xl p-4">
+      <h2 className="font-black text-slate-800 mb-3">{titulo}</h2>
+      {itens.length === 0 && <p className="text-sm text-slate-500">Nenhuma visita ainda.</p>}
+      <ul className="space-y-2 max-h-80 overflow-y-auto">
+        {itens.map(([nome, total]) => (
+          <li key={nome} className="text-sm">
+            <div className="flex justify-between gap-3"><span className="text-slate-700">{nome}</span><strong className="text-slate-800">{total}</strong></div>
+            <div className="h-1.5 bg-slate-100 rounded-full mt-1"><div className="h-full bg-emerald-600 rounded-full" style={{ width: `${(total / maior) * 100}%` }} /></div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
+
+const Numero: React.FC<{ nome: string; valor: number; vivo?: boolean }> = ({ nome, valor, vivo }) => (
+  <div className="bg-white border border-slate-200 rounded-2xl p-4">
+    <p className="text-xs text-slate-500 flex items-center gap-1.5">{vivo && <span className="w-2 h-2 rounded-full bg-emerald-500" />}{nome}</p>
+    <p className="text-3xl font-black text-slate-800">{valor.toLocaleString('pt-BR')}</p>
+  </div>
+);
+
+const Painel: React.FC = () => {
+  const [senha, setSenha] = useState(() => sessionStorage.getItem(SENHA) || '');
+  const [digitada, setDigitada] = useState('');
+  const [periodo, setPeriodo] = useState<string>('hoje');
+  const [dados, setDados] = useState<Dados | null>(null);
+  const [erro, setErro] = useState('');
+  const [carregando, setCarregando] = useState(false);
+
+  const sair = () => { sessionStorage.removeItem(SENHA); setSenha(''); setDados(null); setErro(''); };
+
+  const carregar = useCallback(async (sinal?: AbortSignal) => {
+    if (!senha) return;
+    setCarregando(true);
+    try {
+      const r = await fetch('/api/painel', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ senha, periodo }), signal: sinal,
+      });
+      const d = await r.json().catch(() => ({}));
+      if (sinal?.aborted) return;
+      if (!r.ok) {
+        setErro(d.error || 'Não consegui abrir o painel.');
+        if (r.status === 401 || r.status === 429) { sessionStorage.removeItem(SENHA); setSenha(''); setDados(null); }
+      } else { sessionStorage.setItem(SENHA, senha); setDados(d); setErro(''); }
+    } catch {
+      if (!sinal?.aborted) setErro('Sem conexão. Tente de novo.');
+    }
+    if (!sinal?.aborted) setCarregando(false);
+  }, [senha, periodo]);
+
+  useEffect(() => {
+    const c = new AbortController();
+    carregar(c.signal);
+    const t = setInterval(() => { if (document.visibilityState === 'visible') carregar(c.signal); }, 30_000);
+    return () => { c.abort(); clearInterval(t); };
+  }, [carregar]);
+
+  if (!senha) return (
+    <main className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+      <form onSubmit={(e) => { e.preventDefault(); setErro(''); setCarregando(false); setSenha(digitada); setDigitada(''); }} className="bg-white border border-slate-200 rounded-2xl p-6 w-full max-w-sm space-y-4">
+        <h1 className="font-black text-xl text-slate-800 flex items-center gap-2"><Lock size={20} className="text-emerald-700" /> Painel de visitas</h1>
+        <label className="block text-sm font-bold text-slate-700">Senha
+          <input type="password" required autoComplete="current-password" value={digitada} onChange={(e) => setDigitada(e.target.value)} className="mt-1 w-full border border-slate-300 rounded-xl px-3 py-3 font-normal outline-none focus:ring-2 focus:ring-emerald-500" />
+        </label>
+        {erro && <p role="alert" className="text-sm text-red-700">{erro}</p>}
+        <button className="w-full bg-emerald-700 hover:bg-emerald-600 text-white font-black rounded-xl py-3">Entrar</button>
+      </form>
+    </main>
+  );
+
+  const maiorDia = Math.max(1, ...(dados?.dias.map((d) => d.visitas) || []));
+  return (
+    <main className="min-h-screen bg-slate-100 p-4">
+      <div className="max-w-5xl mx-auto space-y-4">
+        <header className="flex items-center justify-between gap-2">
+          <h1 className="font-black text-xl text-slate-800">Painel de visitas</h1>
+          <div className="flex gap-1">
+            <button onClick={() => carregar()} aria-label="Atualizar" className="p-2 rounded-lg hover:bg-slate-200 text-slate-600"><RefreshCw size={18} className={carregando ? 'animate-spin' : ''} /></button>
+            <button onClick={sair} aria-label="Sair" className="p-2 rounded-lg hover:bg-slate-200 text-slate-600"><LogOut size={18} /></button>
+          </div>
+        </header>
+        {erro && <p role="alert" className="bg-amber-50 border border-amber-200 text-amber-900 text-sm rounded-xl p-3">{erro}</p>}
+        <div className="flex gap-1 bg-slate-200 p-1 rounded-xl max-w-md">
+          {PERIODOS.map(([id, nome]) => (
+            <button key={id} onClick={() => setPeriodo(id)} aria-pressed={periodo === id} className={`flex-1 py-2 rounded-lg text-sm font-bold ${periodo === id ? 'bg-emerald-700 text-white' : 'text-slate-600'}`}>{nome}</button>
+          ))}
+        </div>
+        {dados && (
+          <>
+            <div className="grid grid-cols-3 gap-2 sm:gap-4">
+              <Numero nome="Online agora" valor={dados.online} vivo />
+              <Numero nome="Pessoas" valor={dados.pessoas} />
+              <Numero nome="Visitas" valor={dados.visitas} />
+            </div>
+            {dados.online > 0 && <Lista titulo="Quem está online agora" itens={agrupar(dados.onlineLocais, (l) => `${l.cidade || 'Cidade não identificada'}, ${nomeEstado(l)}, ${nomePais(l.pais)}`)} />}
+            <section className="bg-white border border-slate-200 rounded-2xl p-4">
+              <h2 className="font-black text-slate-800 mb-3">Visitas nos últimos 14 dias</h2>
+              <div className="flex items-end gap-1 h-32">
+                {dados.dias.map((d) => (
+                  <div key={d.dia} className="flex-1 h-full flex flex-col justify-end items-center">
+                    <span className="text-[10px] text-slate-600">{d.visitas || ''}</span>
+                    <div className="w-full bg-emerald-600 rounded-t" style={{ height: `${(d.visitas / maiorDia) * 75}%`, minHeight: 2 }} />
+                    <span className="text-[10px] text-slate-500 mt-1">{d.dia.slice(8)}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+            <div className="grid md:grid-cols-3 gap-4">
+              <Lista titulo="Cidades" itens={agrupar(dados.locais, (l) => `${l.cidade || 'Não identificada'}${l.estado ? `, ${l.estado}` : ''}`)} />
+              <Lista titulo="Estados" itens={agrupar(dados.locais, (l) => (l.pais === 'BR' || !l.pais ? nomeEstado(l) : `${nomeEstado(l)} (${nomePais(l.pais)})`))} />
+              <Lista titulo="Países" itens={agrupar(dados.locais, (l) => nomePais(l.pais))} />
+            </div>
+            <p className="text-xs text-slate-500">A cidade é aproximada: no 4G/5G costuma aparecer a cidade da operadora. Atualiza sozinho a cada 30 segundos.</p>
+          </>
+        )}
+      </div>
+    </main>
+  );
+};
+
+export default Painel;
