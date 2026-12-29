@@ -19,7 +19,8 @@ export function contarVisita() {
     fetch('/api/visita', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, nova: primeira }),
+      // navegador controlado por programa se declara em navigator.webdriver
+      body: JSON.stringify({ id, nova: primeira, robo: navigator.webdriver === true }),
       keepalive: true,
     }).catch(() => { /* contar visita nunca pode atrapalhar o site */ });
   };

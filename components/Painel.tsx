@@ -4,6 +4,7 @@ import { ArrowLeft, Lock, RefreshCw, LogOut } from 'lucide-react';
 interface Local { pais: string; estado: string; cidade: string; total: number }
 interface Dados {
   online: number; onlineLocais: Local[]; visitas: number; pessoas: number; locais: Local[];
+  robos: number; locaisRobos: Local[];
   dias: { dia: string; visitas: number }[];
 }
 const PERIODOS = [['hoje', 'Hoje'], ['7', '7 dias'], ['30', '30 dias'], ['total', 'Tudo']] as const;
@@ -24,23 +25,31 @@ const nomePais = (c: string) => {
 };
 const nomeEstado = (l: Local) => (l.pais === 'BR' && ESTADOS[l.estado]) || l.estado || 'Não identificado';
 
+const cidadeDe = (l: Local) => `${l.cidade || 'Não identificada'}${l.estado ? `, ${l.estado}` : ''}`;
+const estadoDe = (l: Local) => (l.pais === 'BR' || !l.pais ? nomeEstado(l) : `${nomeEstado(l)} (${nomePais(l.pais)})`);
+const paisDe = (l: Local) => nomePais(l.pais);
+
 function agrupar(locais: Local[], nome: (l: Local) => string) {
   const m = new Map<string, number>();
   locais.forEach((l) => m.set(nome(l), (m.get(nome(l)) || 0) + l.total));
   return [...m].sort((a, b) => b[1] - a[1]);
 }
 
-const Lista: React.FC<{ titulo: string; itens: [string, number][] }> = ({ titulo, itens }) => {
-  const maior = itens[0]?.[1] || 1;
+const MarcaR = () => <span title="Robô" aria-label="Robô" className="inline-flex items-center justify-center w-5 h-5 rounded bg-slate-500 text-white text-xs font-black shrink-0">R</span>;
+
+// pessoas primeiro; robôs no fim, marcados com R
+const Lista: React.FC<{ titulo: string; itens: [string, number][]; robos?: [string, number][] }> = ({ titulo, itens, robos = [] }) => {
+  const todos = [...itens.map((i) => ({ nome: i[0], total: i[1], robo: false })), ...robos.map((i) => ({ nome: i[0], total: i[1], robo: true }))];
+  const maior = Math.max(1, ...todos.map((i) => i.total));
   return (
     <section className="bg-white border border-slate-200 rounded-2xl p-4">
       <h2 className="font-black text-slate-800 mb-3">{titulo}</h2>
-      {itens.length === 0 && <p className="text-sm text-slate-500">Nenhuma visita ainda.</p>}
+      {todos.length === 0 && <p className="text-sm text-slate-500">Nenhuma visita ainda.</p>}
       <ul className="space-y-2 max-h-80 overflow-y-auto">
-        {itens.map(([nome, total]) => (
-          <li key={nome} className="text-sm">
-            <div className="flex justify-between gap-3"><span className="text-slate-700">{nome}</span><strong className="text-slate-800">{total}</strong></div>
-            <div className="h-1.5 bg-slate-100 rounded-full mt-1"><div className="h-full bg-emerald-600 rounded-full" style={{ width: `${(total / maior) * 100}%` }} /></div>
+        {todos.map(({ nome, total, robo }) => (
+          <li key={`${robo}${nome}`} className="text-sm">
+            <div className="flex justify-between gap-3"><span className="text-slate-700 flex items-center gap-1.5">{robo && <MarcaR />}{nome}</span><strong className="text-slate-800">{total}</strong></div>
+            <div className="h-1.5 bg-slate-100 rounded-full mt-1"><div className={`h-full rounded-full ${robo ? 'bg-slate-400' : 'bg-emerald-600'}`} style={{ width: `${(total / maior) * 100}%` }} /></div>
           </li>
         ))}
       </ul>
@@ -48,9 +57,9 @@ const Lista: React.FC<{ titulo: string; itens: [string, number][] }> = ({ titulo
   );
 };
 
-const Numero: React.FC<{ nome: string; valor: number; vivo?: boolean }> = ({ nome, valor, vivo }) => (
+const Numero: React.FC<{ nome: string; valor: number; vivo?: boolean; robo?: boolean }> = ({ nome, valor, vivo, robo }) => (
   <div className="bg-white border border-slate-200 rounded-2xl p-4">
-    <p className="text-xs text-slate-500 flex items-center gap-1.5">{vivo && <span className="w-2 h-2 rounded-full bg-emerald-500" />}{nome}</p>
+    <p className="text-xs text-slate-500 flex items-center gap-1.5">{vivo && <span className="w-2 h-2 rounded-full bg-emerald-500" />}{robo && <MarcaR />}{nome}</p>
     <p className="text-3xl font-black text-slate-800">{valor.toLocaleString('pt-BR')}</p>
   </div>
 );
@@ -125,10 +134,11 @@ const Painel: React.FC = () => {
         </div>
         {dados && (
           <>
-            <div className="grid grid-cols-3 gap-2 sm:gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
               <Numero nome="Online agora" valor={dados.online} vivo />
               <Numero nome="Pessoas" valor={dados.pessoas} />
               <Numero nome="Visitas" valor={dados.visitas} />
+              <Numero nome="Robôs" valor={dados.robos} robo />
             </div>
             {dados.online > 0 && <Lista titulo="Quem está online agora" itens={agrupar(dados.onlineLocais, (l) => `${l.cidade || 'Cidade não identificada'}, ${nomeEstado(l)}, ${nomePais(l.pais)}`)} />}
             <section className="bg-white border border-slate-200 rounded-2xl p-4">
@@ -144,11 +154,11 @@ const Painel: React.FC = () => {
               </div>
             </section>
             <div className="grid md:grid-cols-3 gap-4">
-              <Lista titulo="Cidades" itens={agrupar(dados.locais, (l) => `${l.cidade || 'Não identificada'}${l.estado ? `, ${l.estado}` : ''}`)} />
-              <Lista titulo="Estados" itens={agrupar(dados.locais, (l) => (l.pais === 'BR' || !l.pais ? nomeEstado(l) : `${nomeEstado(l)} (${nomePais(l.pais)})`))} />
-              <Lista titulo="Países" itens={agrupar(dados.locais, (l) => nomePais(l.pais))} />
+              <Lista titulo="Cidades" itens={agrupar(dados.locais, cidadeDe)} robos={agrupar(dados.locaisRobos, cidadeDe)} />
+              <Lista titulo="Estados" itens={agrupar(dados.locais, estadoDe)} robos={agrupar(dados.locaisRobos, estadoDe)} />
+              <Lista titulo="Países" itens={agrupar(dados.locais, paisDe)} robos={agrupar(dados.locaisRobos, paisDe)} />
             </div>
-            <p className="text-xs text-slate-500">A cidade é aproximada: no 4G/5G costuma aparecer a cidade da operadora. Atualiza sozinho a cada 30 segundos.</p>
+            <p className="text-xs text-slate-500">A cidade é aproximada: no 4G/5G costuma aparecer a cidade da operadora. Atualiza sozinho a cada 30 segundos. <strong>R</strong> = robô (Google, Vercel e outros): não entra em pessoas, visitas nem online. Robôs que se disfarçam de pessoa podem escapar.</p>
           </>
         )}
       </div>

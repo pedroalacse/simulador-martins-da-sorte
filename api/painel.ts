@@ -64,13 +64,18 @@ export default async function handler(req: any, res: any) {
     const dias = Array.from({ length: n }, (_, i) => diaBrasilia(i));
     const agora = Math.floor(Date.now() / 1000);
 
-    const [, online, visitasPorDia, pessoas, ...locais] = await banco([
+    const [, online, visitasPorDia, pessoas, ...listas] = await banco([
       ["ZREMRANGEBYSCORE", `${P}:online`, 0, agora - ONLINE_SEGUNDOS],
       ["ZRANGE", `${P}:online`, 0, 999],
       ["HGETALL", `${P}:dias`],
       ["PFCOUNT", ...(n ? dias.map((d) => `${P}:pessoas:${d}`) : [`${P}:pessoas:total`])],
       ...(n ? dias.map((d) => ["HGETALL", `${P}:locais:${d}`]) : [["HGETALL", `${P}:locais:total`]]),
+      ...(n ? dias.map((d) => ["HGETALL", `${P}:robos:${d}`]) : [["HGETALL", `${P}:robos:total`]]),
     ]);
+
+    const metade = listas.length / 2;
+    const locais = somarLocais(listas.slice(0, metade));
+    const robos = somarLocais(listas.slice(metade));
 
     const porDia = somarLocais([visitasPorDia]);
     const visitas = n ? dias.reduce((t, d) => t + (porDia.get(d) || 0), 0) : [...porDia.values()].reduce((a, b) => a + b, 0);
@@ -92,7 +97,9 @@ export default async function handler(req: any, res: any) {
       onlineLocais: emLista(locaisOnline),
       visitas,
       pessoas: Number(pessoas) || 0,
-      locais: emLista(somarLocais(locais)),
+      locais: emLista(locais),
+      robos: [...robos.values()].reduce((a, b) => a + b, 0),
+      locaisRobos: emLista(robos),
       dias: Array.from({ length: 14 }, (_, i) => diaBrasilia(13 - i)).map((dia) => ({ dia, visitas: porDia.get(dia) || 0 })),
     });
   } catch (err: any) {

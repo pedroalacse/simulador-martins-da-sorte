@@ -23,6 +23,9 @@ async function banco(comandos: (string | number)[][]): Promise<any[]> {
   });
 }
 
+// robôs que se identificam (Google, Vercel, prévias de link, programas). "Cubot" é marca de celular, não robô.
+const ROBO = /(?<!cu)bot\b|crawl|spider|slurp|headless|screenshot|lighthouse|externalhit|inspectiontool|mediapartners|prerender|puppeteer|playwright|phantomjs|selenium|python|curl\/|wget|axios|node-fetch|go-http/i;
+
 const hojeBrasilia = () => new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
 
 function limpar(valor: unknown): string {
@@ -44,6 +47,21 @@ export default async function handler(req: any, res: any) {
     const h = req.headers;
     const local = [h["x-vercel-ip-country"], h["x-vercel-ip-country-region"], h["x-vercel-ip-city"]].map(limpar).join("|");
     const agora = Math.floor(Date.now() / 1000);
+    const navegador = String(h["user-agent"] || "");
+
+    // robô não conta como pessoa, visita nem online: fica numa lista separada
+    if (body.robo === true || !navegador || ROBO.test(navegador)) {
+      if (body.nova === true) {
+        const dia = hojeBrasilia();
+        await banco([
+          ["HINCRBY", `${P}:robos:${dia}`, local, 1],
+          ["EXPIRE", `${P}:robos:${dia}`, 40 * DIA],
+          ["HINCRBY", `${P}:robos:total`, local, 1],
+        ]);
+      }
+      return res.status(204).end();
+    }
+
     const comandos: (string | number)[][] = [["ZADD", `${P}:online`, agora, `${id}|${local}`]];
 
     if (body.nova === true) {
