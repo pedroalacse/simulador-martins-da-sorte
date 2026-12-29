@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { LotteryType, Game, User } from './types';
 import { LOTTERY_CONFIGS, SUPPORT, FEEDBACK_URL } from './constants';
-import { Clover, History as HistoryIcon, LogIn, LogOut, Wallet, Info, Trophy, CloudMoon, ShieldAlert, CheckCircle2, Heart, MessageSquare, PawPrint } from 'lucide-react';
+import { Clover, History as HistoryIcon, LogIn, LogOut, Wallet, Info, Trophy, CloudMoon, ShieldAlert, CheckCircle2, Heart, MessageSquare, PawPrint, BarChart3 } from 'lucide-react';
 import GameGenerator from './components/GameGenerator';
 import BudgetPlanner from './components/BudgetPlanner';
 import History from './components/History';
@@ -10,11 +10,12 @@ import LoginModal from './components/LoginModal';
 import DreamGenerator from './components/DreamGenerator';
 import SupportModal from './components/SupportModal';
 import BichoTable from './components/BichoTable';
+import Statistics from './components/Statistics';
 import ReceivedGames from './components/ReceivedGames';
 import { jogosDoLink, mesmoJogo } from './lib/compartilhar';
 
 const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'generate' | 'budget' | 'history' | 'dreams' | 'bicho'>('generate');
+  const [activeTab, setActiveTab] = useState<'generate' | 'budget' | 'history' | 'dreams' | 'bicho' | 'stats'>('generate');
   const [selectedLottery, setSelectedLottery] = useState<LotteryType>('MEGA_SENA');
   const [history, setHistory] = useState<Game[]>([]);
   const [user, setUser] = useState<User | null>(null);
@@ -71,45 +72,51 @@ const App: React.FC = () => {
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       {/* Header */}
       <header className="bg-emerald-800 text-white shadow-xl sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex flex-col md:flex-row justify-between items-center gap-4">
+        <div className="max-w-7xl mx-auto px-4 py-3 flex flex-col xl:flex-row justify-between items-center gap-4">
           <div className="flex items-center gap-3">
             <div className="bg-white p-2 rounded-xl shadow-inner">
               <Clover className="text-emerald-700 w-7 h-7" />
             </div>
             <div>
-              <h1 className="text-xl md:text-2xl font-black tracking-tight leading-none">MARJOSOMPE DA SORTE</h1>
+              <h1 className="text-xl md:text-2xl font-black tracking-tight leading-none whitespace-nowrap">MARJOSOMPE DA SORTE</h1>
               <p className="text-[10px] text-emerald-200 uppercase font-bold tracking-widest mt-1">Simulador Educacional • 18+</p>
             </div>
           </div>
 
-          <nav className="flex items-center gap-1 md:gap-4 overflow-x-auto w-full md:w-auto pb-2 md:pb-0">
+          <nav className="flex items-center gap-1 overflow-x-auto w-full md:w-auto max-w-full pb-2 md:pb-0">
             <button 
               onClick={() => setActiveTab('generate')}
-              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap ${activeTab === 'generate' ? 'bg-white text-emerald-800 shadow-md' : 'hover:bg-emerald-700/50'}`}
+              className={`flex items-center gap-2 px-3 xl:px-2 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap ${activeTab === 'generate' ? 'bg-white text-emerald-800 shadow-md' : 'hover:bg-emerald-700/50'}`}
             >
               <Trophy size={16} /> Gerador
             </button>
             <button 
               onClick={() => setActiveTab('budget')}
-              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap ${activeTab === 'budget' ? 'bg-white text-emerald-800 shadow-md' : 'hover:bg-emerald-700/50'}`}
+              className={`flex items-center gap-2 px-3 xl:px-2 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap ${activeTab === 'budget' ? 'bg-white text-emerald-800 shadow-md' : 'hover:bg-emerald-700/50'}`}
             >
               <Wallet size={16} /> Orçamento
             </button>
             <button 
               onClick={() => setActiveTab('dreams')}
-              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap ${activeTab === 'dreams' ? 'bg-white text-emerald-800 shadow-md' : 'hover:bg-emerald-700/50 text-emerald-200'}`}
+              className={`flex items-center gap-2 px-3 xl:px-2 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap ${activeTab === 'dreams' ? 'bg-white text-emerald-800 shadow-md' : 'hover:bg-emerald-700/50 text-emerald-200'}`}
             >
               <CloudMoon size={16} /> Sonhos da Sorte 🍀
             </button>
             <button 
               onClick={() => setActiveTab('bicho')}
-              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap ${activeTab === 'bicho' ? 'bg-white text-emerald-800 shadow-md' : 'hover:bg-emerald-700/50'}`}
+              className={`flex items-center gap-2 px-3 xl:px-2 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap ${activeTab === 'bicho' ? 'bg-white text-emerald-800 shadow-md' : 'hover:bg-emerald-700/50'}`}
             >
               <PawPrint size={16} /> Tabela do Bicho
             </button>
             <button 
+              onClick={() => setActiveTab('stats')}
+              className={`flex items-center gap-2 px-3 xl:px-2 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap ${activeTab === 'stats' ? 'bg-white text-emerald-800 shadow-md' : 'hover:bg-emerald-700/50'}`}
+            >
+              <BarChart3 size={16} /> Estatísticas
+            </button>
+            <button 
               onClick={() => setActiveTab('history')}
-              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap ${activeTab === 'history' ? 'bg-white text-emerald-800 shadow-md' : 'hover:bg-emerald-700/50'}`}
+              className={`flex items-center gap-2 px-3 xl:px-2 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap ${activeTab === 'history' ? 'bg-white text-emerald-800 shadow-md' : 'hover:bg-emerald-700/50'}`}
             >
               <HistoryIcon size={16} /> Histórico
             </button>
@@ -156,8 +163,8 @@ const App: React.FC = () => {
           <>
             {recebidos.length > 0 && <ReceivedGames games={recebidos} onSave={salvarRecebidos} onClose={fecharRecebidos} />}
 
-            {/* Lottery Selector (não aparece na Tabela do Bicho) */}
-            {activeTab !== 'bicho' && <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            {/* Lottery Selector (não aparece na Tabela do Bicho nem nas Estatísticas) */}
+            {activeTab !== 'bicho' && activeTab !== 'stats' && <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
               {(Object.keys(LOTTERY_CONFIGS) as LotteryType[]).map((type) => {
                 const cfg = LOTTERY_CONFIGS[type];
                 const active = selectedLottery === type;
@@ -182,6 +189,7 @@ const App: React.FC = () => {
               {activeTab === 'budget' && <BudgetPlanner config={config} onSave={addGamesToHistory} type={selectedLottery} />}
               {activeTab === 'dreams' && <DreamGenerator config={config} onSave={addGamesToHistory} type={selectedLottery} />}
               {activeTab === 'bicho' && <BichoTable />}
+              {activeTab === 'stats' && <Statistics />}
               {activeTab === 'history' && <History history={history} onClear={() => setHistory([])} onSupport={SUPPORT.pixKey ? openSupport : undefined} />}
             </div>
           </>

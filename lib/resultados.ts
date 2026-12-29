@@ -26,6 +26,7 @@ export interface Sorteio {
   dezenas: number[];
   faixas: { acertos: number; ganhadores: number; valor: number }[];
   proximaData?: string;
+  especial?: boolean;     // Mega da Virada e outros concursos especiais
 }
 
 export interface Conferencia {
@@ -52,10 +53,11 @@ function parseSorteio(d: any): Sorteio {
       }))
       .filter((f: any) => f.acertos > 0),
     proximaData: d.dataProximoConcurso,
+    especial: d.indicadorConcursoEspecial === 2,
   };
 }
 
-async function buscar(tipo: LotteryType, numero?: number): Promise<Sorteio> {
+export async function buscar(tipo: LotteryType, numero?: number): Promise<Sorteio> {
   const r = await fetch(`${API}/${SLUG[tipo]}${numero ? '/' + numero : ''}`, { headers: { Accept: 'application/json' } });
   if (!r.ok) throw new Error(`Caixa ${r.status}`);
   return parseSorteio(await r.json());
