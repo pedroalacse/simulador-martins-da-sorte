@@ -1,0 +1,49 @@
+import React from 'react';
+import { LotteryType } from '../types';
+import { LOTTERY_CONFIGS } from '../constants';
+
+interface CartelaProps {
+  type: LotteryType;
+  marcadas: number[];
+  titulo?: string;
+  /** dezenas que a própria pessoa escolheu: ficam com um contorno */
+  fixas?: number[];
+  /** dezenas sorteadas (conferência) */
+  acertos?: number[];
+  /** se existir, dá para tocar nas dezenas */
+  onToggle?: (n: number) => void;
+  cheia?: boolean;
+}
+
+const dois = (n: number) => String(n).padStart(2, '0');
+
+// Desenho do volante: todas as dezenas da loteria, com as do jogo pintadas.
+const Cartela: React.FC<CartelaProps> = ({ type, marcadas, titulo, fixas = [], acertos = [], onToggle, cheia }) => {
+  const cfg = LOTTERY_CONFIGS[type];
+  const pintada = `${cfg.color} border-transparent ${type === 'TIMEMANIA' ? 'text-slate-900' : 'text-white'}`;
+  const colunas = cfg.rangeMax === 25 ? 'grid-cols-5' : 'grid-cols-10';
+  return (
+    <div className="w-full max-w-md mx-auto bg-white border border-slate-300 rounded-xl overflow-hidden">
+      <div className={`${pintada} px-3 py-1.5 flex justify-between items-center gap-2 text-xs font-black`}>
+        <span>{cfg.name}</span>
+        <span>{titulo ?? `${marcadas.length} dezenas`}</span>
+      </div>
+      <div className={`grid ${colunas} gap-1 p-2`}>
+        {Array.from({ length: cfg.rangeMax }, (_, i) => i + 1).map((n) => {
+          const marcada = marcadas.includes(n);
+          const cor = acertos.includes(n) && marcada
+            ? 'bg-amber-300 border-amber-500 text-slate-900'
+            : marcada ? pintada : 'bg-white border-slate-200 text-slate-500';
+          const classe = `${onToggle ? 'h-9' : 'h-7'} flex items-center justify-center rounded border text-xs font-bold ${cor} ${marcada && fixas.includes(n) ? 'ring-2 ring-slate-800' : ''}`;
+          return onToggle ? (
+            <button key={n} type="button" aria-pressed={marcada} disabled={!marcada && cheia} onClick={() => onToggle(n)} className={`${classe} disabled:opacity-40`}>{dois(n)}</button>
+          ) : (
+            <span key={n} className={classe}>{dois(n)}</span>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+export default Cartela;

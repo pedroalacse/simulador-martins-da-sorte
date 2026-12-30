@@ -5,6 +5,7 @@ import { sorteiosPara, conferir, Sorteio } from '../lib/resultados';
 import { LOTTERY_CONFIGS } from '../constants';
 import { Trash2, Calendar, Hash, Tag, Clock, Wand2, Calculator, CloudMoon, Search, PartyPopper, Heart, Loader2, Share2 } from 'lucide-react';
 import ShareButton from './ShareButton';
+import Cartela from './Cartela';
 
 interface HistoryProps {
   history: Game[];
@@ -162,6 +163,10 @@ const History: React.FC<HistoryProps> = ({ history, onClear, onSupport }) => {
                         );
                       })}
                     </div>
+                    <details className="w-full sm:w-96">
+                      <summary className="cursor-pointer py-1 text-sm font-bold text-emerald-800 lg:text-center">Ver cartela</summary>
+                      <div className="mt-2"><Cartela type={game.lotteryType} marcadas={game.numbers} acertos={res?.status === 'conferido' ? res.sorteio?.dezenas : undefined} /></div>
+                    </details>
                     {res?.status === 'conferido' && (
                       <span className={`text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-lg ${res.premiado ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-500'}`}>
                         Concurso {res.sorteio?.numero} ({res.sorteio?.data}): {res.acertos} acerto{res.acertos === 1 ? '' : 's'}

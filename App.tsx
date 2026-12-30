@@ -187,7 +187,7 @@ const App: React.FC = () => {
             </div>}
 
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-              {activeTab === 'generate' && <GameGenerator config={config} onSave={addGamesToHistory} type={selectedLottery} />}
+              {activeTab === 'generate' && <GameGenerator key={selectedLottery} config={config} onSave={addGamesToHistory} type={selectedLottery} vagas={Math.max(0, 100 - history.length)} />}
               {activeTab === 'budget' && <BudgetPlanner config={config} onSave={addGamesToHistory} type={selectedLottery} />}
               {activeTab === 'dreams' && <DreamGenerator config={config} onSave={addGamesToHistory} type={selectedLottery} />}
               {activeTab === 'bicho' && <BichoTable />}

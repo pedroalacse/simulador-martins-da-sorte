@@ -3,6 +3,7 @@ import { Check, Plus, RotateCcw, Save, Wand2, X } from 'lucide-react';
 import { Game } from '../types';
 import { LOTTERY_CONFIGS } from '../constants';
 import { SorteioEspecial } from '../lib/estatisticas';
+import Cartela from './Cartela';
 import { Escolhida, Paridade, Pedido, TIPOS, Tipo, atender, montar, tabela } from '../lib/montador';
 
 const fmt = (n: number) => String(n).padStart(2, '0');
@@ -132,7 +133,8 @@ const MontadorJogo: React.FC<{ viradas: SorteioEspecial[]; normais: number[]; on
 
       {jogo && (
         <div className="mt-4" aria-live="polite">
-          <ul className="divide-y divide-slate-100 border-y border-slate-100">
+          <Cartela type="MEGA_SENA" marcadas={jogo.map((d) => d.n)} />
+          <ul className="mt-3 divide-y divide-slate-100 border-y border-slate-100">
             {jogo.map((d) => (
               <li key={d.n} className="flex items-center gap-3 py-2">
                 <span className={`w-10 h-10 flex-shrink-0 flex items-center justify-center rounded-full font-black text-white ${d.pedido ? 'bg-emerald-600' : 'bg-slate-500'}`}>{fmt(d.n)}</span>

@@ -1,22 +1,27 @@
 
 import React, { useState, useMemo } from 'react';
 import { LotteryConfig, Game, LotteryType } from '../types';
-import { Sparkles, Save, RotateCcw, LayoutGrid, Wand2 } from 'lucide-react';
+import { Sparkles, Save, RotateCcw, LayoutGrid, Wand2, Layers } from 'lucide-react';
 import ShareButton from './ShareButton';
+import Cartela from './Cartela';
+import Desdobrador from './Desdobrador';
 
 interface GameGeneratorProps {
   config: LotteryConfig;
   type: LotteryType;
   onSave: (games: Game[]) => void;
+  vagas: number;
 }
 
-const GameGenerator: React.FC<GameGeneratorProps> = ({ config, onSave, type }) => {
+const GameGenerator: React.FC<GameGeneratorProps> = ({ config, onSave, type, vagas }) => {
   const [numDezenas, setNumDezenas] = useState(config.minNumbers);
-  const [activeSubTab, setActiveSubTab] = useState<'random' | 'completer'>('random');
+  const [activeSubTab, setActiveSubTab] = useState<'random' | 'completer' | 'desdobrar'>('random');
   const [selectedNumbers, setSelectedNumbers] = useState<number[]>([]);
   const [generatedResult, setGeneratedResult] = useState<number[]>([]);
 
   const toggleNumber = (n: number) => {
+    // depois de completar, tocar em uma dezena do simulador volta para a escolha
+    if (generatedResult.length > 0) setGeneratedResult([]);
     if (selectedNumbers.includes(n)) {
       setSelectedNumbers(prev => prev.filter(x => x !== n));
     } else {
@@ -79,23 +84,29 @@ const GameGenerator: React.FC<GameGeneratorProps> = ({ config, onSave, type }) =
   return (
     <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
       {/* Selector Header */}
-      <div className="bg-slate-50 border-b border-slate-200 p-6 flex flex-col md:flex-row justify-between items-center gap-6">
+      <div className="bg-slate-50 border-b border-slate-200 p-3 sm:p-6 flex flex-col md:flex-row justify-between items-center gap-3 sm:gap-6">
         <div className="flex bg-white p-1 rounded-xl border border-slate-200 shadow-sm w-full md:w-auto">
           <button 
             onClick={() => { setActiveSubTab('random'); setGeneratedResult([]); setSelectedNumbers([]); }}
-            className={`flex-1 md:flex-none flex items-center gap-2 px-6 py-2 rounded-lg font-bold text-sm transition-all ${activeSubTab === 'random' ? 'bg-emerald-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-50'}`}
+            className={`flex-1 md:flex-none flex items-center justify-center gap-1.5 px-2 sm:px-6 py-2 rounded-lg font-bold text-xs sm:text-sm transition-all ${activeSubTab === 'random' ? 'bg-emerald-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-50'}`}
           >
-            <Sparkles size={16} /> Aleatório
+            <Sparkles size={16} className="hidden sm:block" /> Aleatório
           </button>
           <button 
             onClick={() => { setActiveSubTab('completer'); setGeneratedResult([]); setSelectedNumbers([]); }}
-            className={`flex-1 md:flex-none flex items-center gap-2 px-6 py-2 rounded-lg font-bold text-sm transition-all ${activeSubTab === 'completer' ? 'bg-emerald-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-50'}`}
+            className={`flex-1 md:flex-none flex items-center justify-center gap-1.5 px-2 sm:px-6 py-2 rounded-lg font-bold text-xs sm:text-sm transition-all ${activeSubTab === 'completer' ? 'bg-emerald-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-50'}`}
           >
-            <LayoutGrid size={16} /> Completador
+            <LayoutGrid size={16} className="hidden sm:block" /> Completador
+          </button>
+          <button 
+            onClick={() => { setActiveSubTab('desdobrar'); setGeneratedResult([]); setSelectedNumbers([]); }}
+            className={`flex-1 md:flex-none flex items-center justify-center gap-1.5 px-2 sm:px-6 py-2 rounded-lg font-bold text-xs sm:text-sm transition-all ${activeSubTab === 'desdobrar' ? 'bg-emerald-600 text-white shadow-md' : 'text-slate-500 hover:bg-slate-50'}`}
+          >
+            <Layers size={16} className="hidden sm:block" /> Desdobrar
           </button>
         </div>
 
-        <div className="flex items-center gap-4 bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-sm w-full md:w-auto">
+        {activeSubTab !== 'desdobrar' && <div className="flex items-center gap-4 bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-sm w-full md:w-auto">
           <label className="text-xs font-black text-slate-400 uppercase">Qtd. Dezenas:</label>
           <select 
             value={numDezenas} 
@@ -106,10 +117,11 @@ const GameGenerator: React.FC<GameGeneratorProps> = ({ config, onSave, type }) =
               <option key={p.numbers} value={p.numbers}>{p.numbers} Dezenas</option>
             ))}
           </select>
-        </div>
+        </div>}
       </div>
 
-      <div className="p-8 grid grid-cols-1 lg:grid-cols-12 gap-10">
+      {activeSubTab === 'desdobrar' ? <Desdobrador config={config} type={type} onSave={onSave} vagas={vagas} /> : (
+      <div className="p-3 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-10">
         {/* Left: Input/Grid Area */}
         <div className="lg:col-span-7 space-y-6">
           {activeSubTab === 'completer' ? (
@@ -122,39 +134,23 @@ const GameGenerator: React.FC<GameGeneratorProps> = ({ config, onSave, type }) =
                   {selectedNumbers.length} / {numDezenas} selecionadas
                 </span>
               </div>
-              <div className="grid grid-cols-6 sm:grid-cols-10 gap-2">
-                {Array.from({ length: config.rangeMax }, (_, i) => i + 1).map(n => {
-                  const isSelected = selectedNumbers.includes(n);
-                  const formatted = n < 10 ? `0${n}` : n;
-                  return (
-                    <button
-                      key={n}
-                      onClick={() => toggleNumber(n)}
-                      disabled={!isSelected && selectedNumbers.length >= numDezenas}
-                      className={`aspect-square rounded-lg flex items-center justify-center font-black text-sm transition-all border-2 ${
-                        isSelected 
-                          ? 'bg-emerald-600 border-emerald-700 text-white scale-110 shadow-lg z-10' 
-                          : 'bg-slate-50 border-slate-100 text-slate-400 hover:border-emerald-300 hover:text-emerald-600 disabled:opacity-30 disabled:cursor-not-allowed'
-                      }`}
-                    >
-                      {formatted}
-                    </button>
-                  );
-                })}
-              </div>
+              <Cartela type={type} marcadas={generatedResult.length > 0 ? generatedResult : selectedNumbers} fixas={selectedNumbers} onToggle={toggleNumber} cheia={selectedNumbers.length >= numDezenas} />
+              <p className="text-xs text-slate-500 text-center">As dezenas com contorno escuro são as que você escolheu.</p>
             </div>
           ) : (
-            <div className="h-full flex flex-col items-center justify-center p-10 bg-slate-50 border-2 border-dashed border-slate-200 rounded-3xl text-center">
-              <Sparkles size={48} className="text-emerald-300 mb-4 animate-pulse" />
-              <h4 className="font-black text-slate-700">Geração 100% Aleatória</h4>
-              <p className="text-sm text-slate-400 mt-2">Clique no botão abaixo para que o sistema escolha todas as {numDezenas} dezenas para você.</p>
+            <div className="space-y-4">
+              <h3 className="font-black text-slate-800 flex items-center gap-2">
+                <Sparkles className="text-emerald-600" size={20} /> Sua cartela
+              </h3>
+              <Cartela type={type} marcadas={generatedResult} titulo={generatedResult.length > 0 ? undefined : 'Em branco'} />
+              {generatedResult.length === 0 && <p className="text-sm text-slate-600 text-center">Toque em GERAR para o simulador marcar as {numDezenas} dezenas.</p>}
             </div>
           )}
         </div>
 
         {/* Right: Preview Area */}
         <div className="lg:col-span-5 flex flex-col gap-6">
-          <div className="bg-slate-900 rounded-3xl p-6 shadow-xl relative overflow-hidden min-h-[320px] flex flex-col justify-between">
+          <div className="bg-slate-900 rounded-3xl p-6 shadow-xl relative overflow-hidden lg:min-h-[320px] flex flex-col justify-between">
             <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl"></div>
             
             <div className="relative z-10">
@@ -179,7 +175,7 @@ const GameGenerator: React.FC<GameGeneratorProps> = ({ config, onSave, type }) =
                   })}
                 </div>
               ) : (
-                <div className="flex flex-col items-center justify-center py-12 text-slate-600">
+                <div className="flex flex-col items-center justify-center py-4 lg:py-12 text-slate-400">
                   <Wand2 size={40} className="opacity-20 mb-3" />
                   <p className="text-xs font-bold uppercase tracking-widest opacity-50">Aguardando geração...</p>
                 </div>
@@ -224,6 +220,7 @@ const GameGenerator: React.FC<GameGeneratorProps> = ({ config, onSave, type }) =
           )}
         </div>
       </div>
+      )}
     </div>
   );
 };

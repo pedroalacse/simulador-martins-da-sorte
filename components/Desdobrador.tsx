@@ -1,0 +1,168 @@
+import React, { useMemo, useState } from 'react';
+import { Check, Download, Save, Shuffle } from 'lucide-react';
+import { Game, LotteryConfig, LotteryType } from '../types';
+import { combinacoes, jogoNumero, separar } from '../lib/desdobrar';
+import Cartela from './Cartela';
+import ShareButton from './ShareButton';
+
+const MAX_DEZENAS = 20; // no modo "todos os jogos"
+const POR_VEZ = 12;
+const dois = (n: number) => String(n).padStart(2, '0');
+const reais = (v: number) => `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+const num = (v: number) => v.toLocaleString('pt-BR');
+type Modo = 'todos' | 'separados';
+
+interface Props {
+  config: LotteryConfig;
+  type: LotteryType;
+  onSave: (games: Game[]) => void;
+  /** quantos jogos ainda cabem no Histórico sem apagar os antigos */
+  vagas: number;
+}
+
+const Desdobrador: React.FC<Props> = ({ config, type, onSave, vagas }) => {
+  const [dezenas, setDezenas] = useState<number[]>([]);
+  const [tamanho, setTamanho] = useState(config.minNumbers);
+  const [modo, setModo] = useState<Modo>('todos');
+  const [mistura, setMistura] = useState(0);
+  const [mostrar, setMostrar] = useState(0); // 0 = ainda não criou
+  const [salvos, setSalvos] = useState<Set<number>>(new Set());
+
+  const separados = useMemo(() => separar(dezenas, tamanho), [dezenas, tamanho, mistura]);
+  const limite = modo === 'todos' ? MAX_DEZENAS : config.rangeMax;
+  const total = modo === 'todos' ? combinacoes(dezenas.length, tamanho) : separados.jogos.length;
+  const preco = config.prices.find((p) => p.numbers === tamanho)!.price;
+  const jogo = (i: number) => (modo === 'todos' ? jogoNumero(dezenas, tamanho, i) : separados.jogos[i]);
+  const passou = dezenas.length > limite;
+  const pronto = total > 0 && !passou;
+  // um jogo só, com todas as dezenas, cobre o mesmo que todos os jogos do tamanho mínimo
+  const unico = modo === 'todos' && tamanho === config.minNumbers && total > 1
+    ? config.prices.find((p) => p.numbers === dezenas.length) : undefined;
+
+  const recomecar = () => { setMostrar(0); setSalvos(new Set()); };
+  const tocar = (n: number) => {
+    setDezenas((d) => (d.includes(n) ? d.filter((x) => x !== n) : [...d, n].sort((a, b) => a - b)));
+    recomecar();
+  };
+  const paraSalvar = (i: number): Game => ({
+    id: Math.random().toString(36).slice(2, 11).toUpperCase(),
+    lotteryType: type,
+    numbers: jogo(i),
+    numDezenas: tamanho,
+    timestamp: Date.now(),
+    cost: preco,
+    source: 'Desdobramento',
+  });
+  const salvar = (indices: number[]) => {
+    onSave(indices.map(paraSalvar));
+    setSalvos((s) => new Set([...s, ...indices]));
+  };
+  const faltamSalvar = pronto && total <= 100 ? Array.from({ length: total }, (_, i) => i).filter((i) => !salvos.has(i)) : [];
+  const baixar = () => {
+    const linhas = [`${config.name}: ${num(total)} jogos de ${tamanho} dezenas`, `Dezenas escolhidas: ${dezenas.map(dois).join(' ')}`, `Valor total: ${reais(total * preco)}`, ''];
+    for (let i = 0; i < total; i++) linhas.push(`Jogo ${i + 1}: ${jogo(i).map(dois).join(' ')}`);
+    const url = URL.createObjectURL(new Blob(['\ufeff' + linhas.join('\r\n')], { type: 'text/plain;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'jogos-marjosompe.txt';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const botao = 'flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-black disabled:opacity-40';
+
+  return (
+    <div className="p-3 sm:p-8 space-y-6">
+      <div className="grid lg:grid-cols-2 gap-6 items-start">
+        <div>
+          <h3 className="font-black text-slate-800">Marque as suas dezenas</h3>
+          <p className="mt-1 mb-3 text-sm text-slate-600">O simulador monta os jogos usando só as que você marcar.</p>
+          <Cartela type={type} marcadas={dezenas} onToggle={tocar} cheia={dezenas.length >= limite} titulo={`${dezenas.length} marcadas`} />
+          {dezenas.length > 0 && <button type="button" onClick={() => { setDezenas([]); recomecar(); }} className="mt-2 py-2 text-sm font-bold text-red-700">Limpar dezenas</button>}
+        </div>
+
+        <div className="space-y-4">
+          <label className="block text-sm font-bold text-slate-700">Dezenas em cada jogo
+            <select value={tamanho} onChange={(e) => { setTamanho(Number(e.target.value)); recomecar(); }} className="mt-1 block w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 font-bold text-slate-800">
+              {config.prices.map((p) => <option key={p.numbers} value={p.numbers}>{p.numbers} dezenas: {reais(p.price)} cada</option>)}
+            </select>
+          </label>
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-bold text-slate-700 mb-1">Como criar os jogos</legend>
+            {([
+              ['todos', 'Todos os jogos possíveis', `Nenhum jogo sai igual a outro. Até ${MAX_DEZENAS} dezenas marcadas.`],
+              ['separados', 'Sem repetir dezenas', 'Cada dezena aparece em um jogo só. Dá poucos jogos.'],
+            ] as [Modo, string, string][]).map(([id, nome, texto]) => (
+              <label key={id} className={`flex gap-3 p-3 rounded-xl border cursor-pointer ${modo === id ? 'border-emerald-600 bg-emerald-50' : 'border-slate-300'}`}>
+                <input type="radio" name="modo-desdobrar" checked={modo === id} onChange={() => { setModo(id); recomecar(); }} className="mt-1 accent-emerald-600" />
+                <span><span className="block text-sm font-black text-slate-800">{nome}</span><span className="block text-xs text-slate-600">{texto}</span></span>
+              </label>
+            ))}
+          </fieldset>
+
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-4" aria-live="polite">
+            {passou ? (
+              <p className="text-sm font-bold text-red-700">Para criar todos os jogos, deixe no máximo {MAX_DEZENAS} dezenas marcadas. Tire {dezenas.length - MAX_DEZENAS}.</p>
+            ) : !pronto ? (
+              <p className="text-sm text-slate-600">Marque pelo menos {tamanho} dezenas. {tamanho - dezenas.length === 1 ? 'Falta 1.' : `Faltam ${tamanho - dezenas.length}.`}</p>
+            ) : (
+              <>
+                <p className="text-sm text-slate-700">Com {dezenas.length} dezenas dá para fazer</p>
+                <p className="text-2xl font-black text-emerald-800">{num(total)} {total === 1 ? 'jogo' : 'jogos'} de {tamanho}</p>
+                <p className="mt-1 text-sm text-slate-700">Valor total: <strong>{reais(total * preco)}</strong></p>
+                {unico && <p className="mt-2 text-xs text-slate-600">Um único jogo de {dezenas.length} dezenas custa {reais(unico.price)} e cobre todas essas combinações.</p>}
+                {modo === 'separados' && separados.sobra.length > 0 && <p className="mt-2 text-xs text-slate-600">{separados.sobra.length === 1 ? 'Ficou de fora' : 'Ficaram de fora'}: {separados.sobra.map(dois).join(', ')}.</p>}
+              </>
+            )}
+          </div>
+          <button type="button" disabled={!pronto} onClick={() => { recomecar(); if (modo === 'separados' && mostrar) setMistura((m) => m + 1); setMostrar(POR_VEZ); }} className={`${botao} w-full bg-emerald-700 hover:bg-emerald-600 text-white`}>
+            <Shuffle size={18} /> {mostrar && modo === 'separados' ? 'Misturar de novo' : total > 1 ? `Criar os ${num(total)} jogos` : 'Criar o jogo'}
+          </button>
+        </div>
+      </div>
+
+      {mostrar > 0 && pronto && (
+        <div className="border-t border-slate-200 pt-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h3 className="font-black text-slate-800">{total === 1 ? 'Seu jogo' : `Seus ${num(total)} jogos`}</h3>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={baixar} className={`${botao} bg-slate-100 hover:bg-slate-200 text-slate-800`}><Download size={16} /> Baixar lista</button>
+              {total <= 20 && <ShareButton games={Array.from({ length: total }, (_, i) => ({ ...paraSalvar(i), id: `d${i}` }))} label="Compartilhar" />}
+              {total <= 100 && (
+                <button type="button" disabled={faltamSalvar.length === 0 || faltamSalvar.length > vagas} onClick={() => salvar(faltamSalvar)} className={`${botao} bg-slate-800 hover:bg-slate-700 text-white`}>
+                  {faltamSalvar.length === 0 ? <><Check size={16} /> Todos salvos</> : <><Save size={16} /> Salvar todos</>}
+                </button>
+              )}
+            </div>
+          </div>
+          {(total > 100 || faltamSalvar.length > vagas) && (
+            <p className="mt-2 text-sm text-slate-600">O Histórico guarda até 100 jogos e {vagas === 0 ? 'está cheio' : vagas === 1 ? 'só cabe mais 1' : `cabem mais ${vagas}`}. Para ficar com todos, use Baixar lista.</p>
+          )}
+          <div className="mt-4 grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {Array.from({ length: Math.min(mostrar, total) }, (_, i) => {
+              const dz = jogo(i);
+              return (
+                <div key={i}>
+                  <Cartela type={type} marcadas={dz} titulo={`Jogo ${num(i + 1)}`} />
+                  <div className="max-w-md mx-auto mt-1 flex items-center justify-between gap-2">
+                    <span className="text-sm font-black text-slate-800">{dz.map(dois).join(' ')}</span>
+                    <button type="button" disabled={salvos.has(i) || vagas === 0} onClick={() => salvar([i])} className="flex-shrink-0 flex items-center gap-1 py-2 text-sm font-bold text-emerald-800 disabled:text-slate-500">
+                      {salvos.has(i) ? <><Check size={14} /> Salvo</> : <><Save size={14} /> Salvar</>}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          {mostrar < total && (
+            <button type="button" onClick={() => setMostrar((m) => m + POR_VEZ)} className={`${botao} w-full mt-4 bg-slate-100 hover:bg-slate-200 text-slate-800`}>
+              Mostrar mais ({num(Math.min(mostrar, total))} de {num(total)})
+            </button>
+          )}
+        </div>
+      )}
+      <p className="text-xs text-slate-500">Mais jogos aumentam a chance e também o gasto. O prêmio máximo só sai se as dezenas sorteadas estiverem entre as que você marcou.</p>
+    </div>
+  );
+};
+
+export default Desdobrador;
