@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Info, TrendingUp, TrendingDown, Ban, Loader2 } from 'lucide-react';
 import { Estatisticas, SorteioEspecial, atualizarEstatisticas, contar, estatisticasSalvas } from '../lib/estatisticas';
+import { Game } from '../types';
 import AnaliseTrancada from './AnaliseTrancada';
 
 type Aba = 'normais' | 'virada' | 'especiais';
@@ -125,7 +126,7 @@ const TodasDezenas: React.FC<{ contagem: number[] }> = ({ contagem }) => {
   );
 };
 
-const Statistics: React.FC = () => {
+const Statistics: React.FC<{ onSave: (jogos: Game[]) => void }> = ({ onSave }) => {
   const [aba, setAba] = useState<Aba>('normais');
   const [dados, setDados] = useState<Estatisticas>(estatisticasSalvas);
   const [busca, setBusca] = useState<'buscando' | 'ok' | 'erro'>('buscando');
@@ -209,7 +210,7 @@ const Statistics: React.FC = () => {
                 <div className="flex flex-wrap gap-1.5">{nunca.map((n) => <Bola key={n} n={n} cor="bg-slate-500" />)}</div>
               </Cartao>
             </div>
-            <AnaliseTrancada viradas={dados.virada} />
+            <AnaliseTrancada viradas={dados.virada} normais={dados.normais} onSave={onSave} />
             <details className="border border-slate-200 rounded-2xl p-4">
               <summary className="font-black text-slate-800 cursor-pointer">Ver todos os resultados da Virada</summary>
               <Sorteios lista={dados.virada} />
