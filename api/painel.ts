@@ -59,13 +59,22 @@ export default async function handler(req: any, res: any) {
       return res.status(401).json({ error: "Senha errada." });
     }
 
+    // senha de 4 números das análises da Virada: vazia = ninguém entra
+    if (body.senhaAnalise !== undefined) {
+      const nova = String(body.senhaAnalise);
+      if (nova && !/^\d{4}$/.test(nova)) return res.status(400).json({ error: "A senha das análises precisa ter 4 números." });
+      await banco([nova ? ["SET", `${P}:analise:senha`, nova] : ["DEL", `${P}:analise:senha`]]);
+      return res.status(200).json({ senhaAnalise: nova });
+    }
+
     const periodo = String(body.periodo || "hoje");
     const n = DIAS_DO_PERIODO[periodo] || 0; // 0 = desde o começo
     const dias = Array.from({ length: n }, (_, i) => diaBrasilia(i));
     const agora = Math.floor(Date.now() / 1000);
 
-    const [, online, visitasPorDia, pessoas, ...listas] = await banco([
+    const [, senhaAnalise, online, visitasPorDia, pessoas, ...listas] = await banco([
       ["ZREMRANGEBYSCORE", `${P}:online`, 0, agora - ONLINE_SEGUNDOS],
+      ["GET", `${P}:analise:senha`],
       ["ZRANGE", `${P}:online`, 0, 999],
       ["HGETALL", `${P}:dias`],
       ["PFCOUNT", ...(n ? dias.map((d) => `${P}:pessoas:${d}`) : [`${P}:pessoas:total`])],
@@ -93,6 +102,7 @@ export default async function handler(req: any, res: any) {
     }
 
     return res.status(200).json({
+      senhaAnalise: String(senhaAnalise || ""),
       online: vistos.size,
       onlineLocais: emLista(locaisOnline),
       visitas,

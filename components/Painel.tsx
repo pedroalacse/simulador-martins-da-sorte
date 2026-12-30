@@ -3,6 +3,7 @@ import { ArrowLeft, Lock, RefreshCw, LogOut } from 'lucide-react';
 
 interface Local { pais: string; estado: string; cidade: string; total: number }
 interface Dados {
+  senhaAnalise: string;
   online: number; onlineLocais: Local[]; visitas: number; pessoas: number; locais: Local[];
   robos: number; locaisRobos: Local[];
   dias: { dia: string; visitas: number }[];
@@ -63,6 +64,37 @@ const Numero: React.FC<{ nome: string; valor: number; vivo?: boolean; robo?: boo
     <p className="text-3xl font-black text-slate-800">{valor.toLocaleString('pt-BR')}</p>
   </div>
 );
+
+const SenhaAnalise: React.FC<{ painel: string; atual: string; mudou: (s: string) => void }> = ({ painel, atual, mudou }) => {
+  const [nova, setNova] = useState('');
+  const [aviso, setAviso] = useState('');
+  const [salvando, setSalvando] = useState(false);
+  const salvar = async (valor: string) => {
+    setSalvando(true);
+    setAviso('');
+    try {
+      const r = await fetch('/api/painel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ senha: painel, senhaAnalise: valor }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) { mudou(d.senhaAnalise); setNova(''); setAviso(valor ? 'Senha salva. Quem usava a antiga precisa da nova.' : 'Pronto, ninguém entra até você criar outra senha.'); }
+      else setAviso(d.error || 'Não consegui salvar.');
+    } catch { setAviso('Sem conexão. Tente de novo.'); }
+    setSalvando(false);
+  };
+  return (
+    <section className="bg-white border border-slate-200 rounded-2xl p-4">
+      <h2 className="font-black text-slate-800 flex items-center gap-2"><Lock size={18} className="text-emerald-700" /> Senha das análises da Virada</h2>
+      <p className="mt-1 text-sm text-slate-600">{atual ? <>Senha de agora: <strong className="text-lg tracking-widest text-slate-800">{atual}</strong>. Passe para quem você quiser liberar.</> : 'Ainda não há senha: as análises estão fechadas para todo mundo.'}</p>
+      <form onSubmit={(e) => { e.preventDefault(); salvar(nova); }} className="mt-3 flex flex-wrap items-end gap-2">
+        <label className="text-xs font-bold text-slate-500">{atual ? 'Trocar por' : 'Criar senha'} (4 números)
+          <input inputMode="numeric" autoComplete="off" required maxLength={4} pattern="[0-9]{4}" title="4 números" value={nova} onChange={(e) => setNova(e.target.value.replace(/\D/g, '').slice(0, 4))} className="mt-1 block w-36 border border-slate-300 rounded-xl px-3 py-2 text-lg tracking-widest text-slate-800 outline-none focus:ring-2 focus:ring-emerald-500" />
+        </label>
+        <button disabled={salvando} className="bg-emerald-700 hover:bg-emerald-600 disabled:opacity-60 text-white font-black rounded-xl px-4 py-3 text-sm">Salvar</button>
+        {atual && <button type="button" disabled={salvando} onClick={() => salvar('')} className="rounded-xl px-3 py-3 text-sm font-bold text-red-700 hover:bg-red-50">Fechar para todos</button>}
+      </form>
+      {aviso && <p role="status" className="mt-2 text-sm text-slate-700">{aviso}</p>}
+    </section>
+  );
+};
 
 const Painel: React.FC = () => {
   const [senha, setSenha] = useState(() => sessionStorage.getItem(SENHA) || '');
@@ -134,6 +166,7 @@ const Painel: React.FC = () => {
         </div>
         {dados && (
           <>
+            <SenhaAnalise painel={senha} atual={dados.senhaAnalise} mudou={(s) => setDados((d) => d && { ...d, senhaAnalise: s })} />
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
               <Numero nome="Online agora" valor={dados.online} vivo />
               <Numero nome="Pessoas" valor={dados.pessoas} />
