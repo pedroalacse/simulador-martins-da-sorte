@@ -1,5 +1,5 @@
 
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { LotteryConfig, Game, LotteryType } from '../types';
 import { Sparkles, Save, RotateCcw, LayoutGrid, Wand2, Layers } from 'lucide-react';
 import ShareButton from './ShareButton';
@@ -7,6 +7,8 @@ import Cartela from './Cartela';
 import ExtraPicker from './ExtraPicker';
 import { Extra, completarExtra, vezesDosTrevos } from '../lib/extras';
 import Desdobrador from './Desdobrador';
+import { Estatisticas, atualizarEstatisticas, estatisticasSalvas } from '../lib/estatisticas';
+import { tabela } from '../lib/montador';
 
 interface GameGeneratorProps {
   config: LotteryConfig;
@@ -22,6 +24,17 @@ const GameGenerator: React.FC<GameGeneratorProps> = ({ config, onSave, type, vag
   const [generatedResult, setGeneratedResult] = useState<number[]>([]);
   const [escolha, setEscolha] = useState<Extra>({}); // trevos ou mês que a pessoa escolheu
   const [extra, setExtra] = useState<Extra>({}); // os do jogo gerado
+
+  // só a Mega-Sena tem as estatísticas da Virada e dos sorteios normais para escolher os melhores jogos
+  const comEstatisticas = type === 'MEGA_SENA' && activeSubTab === 'desdobrar';
+  const [dados, setDados] = useState<Estatisticas>(estatisticasSalvas);
+  const estatisticas = useMemo(() => tabela(dados.virada, dados.normais), [dados]);
+  useEffect(() => {
+    if (!comEstatisticas) return;
+    let ativo = true;
+    atualizarEstatisticas().then((d) => { if (ativo) setDados(d); }).catch(() => { /* fica com as guardadas */ });
+    return () => { ativo = false; };
+  }, [comEstatisticas]);
 
   const toggleNumber = (n: number) => {
     // depois de completar, tocar em uma dezena do simulador volta para a escolha
@@ -126,7 +139,7 @@ const GameGenerator: React.FC<GameGeneratorProps> = ({ config, onSave, type, vag
         </div>}
       </div>
 
-      {activeSubTab === 'desdobrar' ? <Desdobrador config={config} type={type} onSave={onSave} vagas={vagas} /> : (
+      {activeSubTab === 'desdobrar' ? <Desdobrador config={config} type={type} onSave={onSave} vagas={vagas} estatisticas={comEstatisticas ? estatisticas : undefined} /> : (
       <div className="p-3 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-10">
         {/* Left: Input/Grid Area */}
         <div className="lg:col-span-7 space-y-6">
