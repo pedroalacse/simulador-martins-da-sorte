@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Check, Download, Save, Shuffle, Trophy } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Check, Download, Lock, Save, Shuffle, Trophy } from 'lucide-react';
 import { Game, LotteryConfig, LotteryType } from '../types';
 import { combinacoes, jogoNumero, separar } from '../lib/desdobrar';
 import { Extra, completarExtra, textoExtra, vezesDosTrevos } from '../lib/extras';
@@ -8,6 +8,7 @@ import { Base, Melhor, melhoresJogos } from '../lib/melhores';
 import Cartela from './Cartela';
 import ExtraPicker from './ExtraPicker';
 import ShareButton from './ShareButton';
+import { FormSenha, SenhaAnalise } from './SenhaAnalise';
 
 const MAX_DEZENAS = 20; // no modo "todos os jogos"
 const POR_VEZ = 12;
@@ -29,9 +30,11 @@ interface Props {
   vagas: number;
   /** estatísticas da loteria: mostra as contagens no volante e libera a escolha dos melhores jogos */
   estatisticas?: Dezena[];
+  /** quando vem, as estatísticas da Virada só abrem com a senha */
+  senha?: SenhaAnalise;
 }
 
-const Desdobrador: React.FC<Props> = ({ config, type, onSave, vagas, estatisticas }) => {
+const Desdobrador: React.FC<Props> = ({ config, type, onSave, vagas, estatisticas, senha }) => {
   const [dezenas, setDezenas] = useState<number[]>([]);
   const [tamanho, setTamanho] = useState(config.minNumbers);
   const [modo, setModo] = useState<Modo>('todos');
@@ -42,7 +45,10 @@ const Desdobrador: React.FC<Props> = ({ config, type, onSave, vagas, estatistica
   const [salvos, setSalvos] = useState<Set<number>>(new Set());
 
   const [quantos, setQuantos] = useState('10');
-  const [base, setBase] = useState<Base>(type === 'MEGA_SENA' ? 'virada' : 'normal'); // só a Mega-Sena tem as duas
+  const [base, setBase] = useState<Base>(type === 'MEGA_SENA' && !senha ? 'virada' : 'normal'); // só a Mega-Sena tem as duas
+  const [verContagem, setVerContagem] = useState(false);
+  const [pedindoSenha, setPedindoSenha] = useState(''); // em qual dos dois lugares a pessoa tocou
+  const viradaTrancada = !!senha && !senha.faixas;
   const [melhores, setMelhores] = useState<Melhor[] | null>(null); // null = mostrando todos
 
   const contagem = useMemo(() => estatisticas?.map((d) => (base === 'virada' ? d.virada : d.normais)), [estatisticas, base]);
@@ -68,7 +74,8 @@ const Desdobrador: React.FC<Props> = ({ config, type, onSave, vagas, estatistica
   const quantosOk = nQuantos >= 1 && nQuantos < total && nQuantos <= MAX_MELHORES;
   const escolherMelhores = (b = base, q = nQuantos) => { setMelhores(melhoresJogos(dezenas, tamanho, q, estatisticas!, b)); setSalvos(new Set()); setMostrar(POR_VEZ); };
   // trocar a estatística com os melhores na tela já escolhe de novo, na mesma quantidade
-  const mudarBase = (b: Base) => { setBase(b); if (melhores && b !== base) escolherMelhores(b, melhores.length); };
+  const mudarBase = (b: Base) => { setPedindoSenha(''); setBase(b); if (melhores && b !== base) escolherMelhores(b, melhores.length); };
+  useEffect(() => { if (pedindoSenha && !viradaTrancada) mudarBase('virada'); }, [viradaTrancada]); // acertou a senha: já troca
   const verTodos = () => { setMelhores(null); setSalvos(new Set()); setMostrar(POR_VEZ); };
   const foraDosMelhores = melhores ? dezenas.filter((n) => !melhores.some((_, i) => jogo(i).includes(n))) : [];
   const tocar = (n: number) => {
@@ -107,9 +114,15 @@ const Desdobrador: React.FC<Props> = ({ config, type, onSave, vagas, estatistica
       <p className="mb-1 text-sm font-bold text-slate-700">{titulo}</p>
       <div className="flex gap-1 bg-slate-100 border border-slate-200 p-1 rounded-xl">
         {BASES.map((b) => (
-          <button key={b.id} type="button" aria-pressed={base === b.id} onClick={() => mudarBase(b.id)} className={`flex-1 px-2 py-2.5 rounded-lg text-xs sm:text-sm font-bold ${base === b.id ? 'bg-emerald-700 text-white' : 'text-slate-700 hover:bg-slate-200'}`}>{b.nome}</button>
+          <button key={b.id} type="button" aria-pressed={base === b.id} onClick={() => (b.id === 'virada' && viradaTrancada ? setPedindoSenha(titulo) : mudarBase(b.id))} className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-2.5 rounded-lg text-xs sm:text-sm font-bold ${base === b.id ? 'bg-emerald-700 text-white' : 'text-slate-700 hover:bg-slate-200'}`}>{b.id === 'virada' && viradaTrancada && <Lock size={14} className="flex-shrink-0" aria-label="Com senha" />}{b.nome}</button>
         ))}
       </div>
+      {viradaTrancada && pedindoSenha === titulo && senha && (
+        <div className="mt-2 bg-white border border-slate-200 rounded-xl p-3">
+          <p className="text-sm text-slate-700">As estatísticas da Mega da Virada só abrem com senha.</p>
+          <FormSenha senha={senha} />
+        </div>
+      )}
     </div>
   );
 
@@ -119,9 +132,17 @@ const Desdobrador: React.FC<Props> = ({ config, type, onSave, vagas, estatistica
         <div>
           <h3 className="font-black text-slate-800">Marque as suas dezenas</h3>
           <p className="mt-1 mb-3 text-sm text-slate-600">O simulador monta os jogos usando só as que você marcar.</p>
-          {contagem && type === 'MEGA_SENA' && <div className="mb-3 max-w-md mx-auto">{escolhaBase('Mostrar as estatísticas da')}</div>}
-          <Cartela type={type} marcadas={dezenas} onToggle={tocar} cheia={dezenas.length >= limite} titulo={`${dezenas.length} marcadas`} contagem={contagem} />
-          {contagem && <p className="mt-2 text-xs text-slate-600">O número pequeno é quantas vezes a dezena já saiu nos sorteios {daBase}.</p>}
+          {contagem && (
+            <div className="mb-3 max-w-md mx-auto">
+              <label className="flex items-center gap-3 py-2 text-sm font-bold text-slate-700 cursor-pointer">
+                <input type="checkbox" checked={verContagem} onChange={(e) => setVerContagem(e.target.checked)} className="w-5 h-5 flex-shrink-0 accent-emerald-600" />
+                Mostrar quantas vezes cada dezena saiu
+              </label>
+              {verContagem && escolhaBase('Mostrar as estatísticas da')}
+            </div>
+          )}
+          <Cartela type={type} marcadas={dezenas} onToggle={tocar} cheia={dezenas.length >= limite} titulo={`${dezenas.length} marcadas`} contagem={verContagem ? contagem : undefined} />
+          {contagem && verContagem && <p className="mt-2 text-xs text-slate-600">O número pequeno é quantas vezes a dezena já saiu nos sorteios {daBase}.</p>}
           {dezenas.length > 0 && <button type="button" onClick={() => { setDezenas([]); recomecar(); }} className="mt-2 py-2 text-sm font-bold text-red-700">Limpar dezenas</button>}
           <div className="mt-3"><ExtraPicker type={type} valor={escolha} mudar={(e) => { setEscolha(e); recomecar(); }} /></div>
         </div>

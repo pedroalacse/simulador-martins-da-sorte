@@ -7,6 +7,7 @@ import Cartela from './Cartela';
 import ExtraPicker from './ExtraPicker';
 import { Extra, completarExtra, vezesDosTrevos } from '../lib/extras';
 import Desdobrador from './Desdobrador';
+import { useSenhaAnalise } from './SenhaAnalise';
 import { atualizarEstatisticas, estatisticasSalvas } from '../lib/estatisticas';
 import { atualizarResumo, resumoSalvo } from '../lib/estatisticasLoterias';
 import { Dezena, tabela } from '../lib/montador';
@@ -34,6 +35,7 @@ const GameGenerator: React.FC<GameGeneratorProps> = ({ config, onSave, type, vag
     return tabela(e.virada, e.normais);
   });
   const desdobrando = activeSubTab === 'desdobrar';
+  const senha = useSenhaAnalise(desdobrando && type === 'MEGA_SENA'); // as da Virada só abrem com senha
   useEffect(() => {
     if (!desdobrando) return;
     let ativo = true;
@@ -147,7 +149,7 @@ const GameGenerator: React.FC<GameGeneratorProps> = ({ config, onSave, type, vag
         </div>}
       </div>
 
-      {activeSubTab === 'desdobrar' ? <Desdobrador config={config} type={type} onSave={onSave} vagas={vagas} estatisticas={estatisticas} /> : (
+      {activeSubTab === 'desdobrar' ? <Desdobrador config={config} type={type} onSave={onSave} vagas={vagas} estatisticas={estatisticas} senha={type === 'MEGA_SENA' ? senha : undefined} /> : (
       <div className="p-3 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-10">
         {/* Left: Input/Grid Area */}
         <div className="lg:col-span-7 space-y-6">
