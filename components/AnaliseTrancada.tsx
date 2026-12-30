@@ -5,6 +5,7 @@ import { Game } from '../types';
 import AnaliseVirada from './AnaliseVirada';
 import MontadorJogo from './MontadorJogo';
 import Desdobrador from './Desdobrador';
+import RelatorioVirada from './RelatorioVirada';
 import { FormSenha, useSenhaAnalise } from './SenhaAnalise';
 import { LOTTERY_CONFIGS } from '../constants';
 import { tabela } from '../lib/montador';
@@ -16,6 +17,7 @@ const AnaliseTrancada: React.FC<{ viradas: SorteioEspecial[]; normais: number[];
 
   if (faixas) return (
     <>
+      <RelatorioVirada viradas={viradas} />
       <MontadorJogo viradas={viradas} normais={normais} onSave={onSave} />
       <section className="border-2 border-emerald-600 rounded-2xl overflow-hidden">
         <div className="px-4 pt-4 sm:px-8">
@@ -34,7 +36,7 @@ const AnaliseTrancada: React.FC<{ viradas: SorteioEspecial[]; normais: number[];
   return (
     <section className="border border-slate-200 rounded-2xl p-4 bg-slate-50">
       <h3 className="flex items-center gap-2 font-black text-slate-800"><Lock size={18} className="text-emerald-600" /> Análises e jogos da Virada</h3>
-      <p className="mt-1 text-sm text-slate-600">Monte jogos, faça desdobramentos com as estatísticas e veja a receita de cada Virada. Só abre com senha.</p>
+      <p className="mt-1 text-sm text-slate-600">Monte jogos, faça desdobramentos com as estatísticas, baixe o relatório em PDF e veja a receita de cada Virada. Só abre com senha.</p>
       <FormSenha senha={senha} />
     </section>
   );

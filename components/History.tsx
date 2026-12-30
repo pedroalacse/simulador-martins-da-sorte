@@ -6,7 +6,9 @@ import { LOTTERY_CONFIGS } from '../constants';
 import { Trash2, Calendar, Hash, Tag, Clock, Wand2, Calculator, CloudMoon, Search, PartyPopper, Heart, Loader2, Share2 } from 'lucide-react';
 import ShareButton from './ShareButton';
 import Cartela from './Cartela';
+import BotoesPdf from './BotoesPdf';
 import { textoExtra } from '../lib/extras';
+import { pdfDosJogos } from '../lib/pdfJogos';
 
 interface HistoryProps {
   history: Game[];
@@ -45,6 +47,16 @@ const History: React.FC<HistoryProps> = ({ history, onClear, onSupport }) => {
   const premiados = history.filter((g) => resultados[g.id]?.premiado);
   const melhor = premiados.sort((a, b) => (resultados[b.id].acertos || 0) - (resultados[a.id].acertos || 0))[0];
   const fmtNum = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+
+  const criarPdf = () => pdfDosJogos(history.map((jogo) => {
+    const r = resultados[jogo.id];
+    return {
+      jogo,
+      premiado: !!r?.premiado,
+      resultado: r?.status === 'conferido' ? `Concurso ${r.sorteio?.numero} (${r.sorteio?.data}): ${r.detalhe}`
+        : r?.status === 'aguardando' ? 'Aguardando o sorteio' : undefined,
+    };
+  }));
 
   const getSourceIcon = (source?: string) => {
     switch (source) {
@@ -106,6 +118,10 @@ const History: React.FC<HistoryProps> = ({ history, onClear, onSupport }) => {
               <button onClick={conferirTudo} disabled={conferindo} className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2.5 rounded-xl font-black text-xs hover:bg-emerald-700 transition-all whitespace-nowrap disabled:opacity-60">
                 {conferindo ? <Loader2 size={16} className="animate-spin" /> : <Search size={16} />} CONFERIR RESULTADOS
               </button>
+            </div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-slate-200 rounded-2xl p-4">
+              <p className="text-sm text-slate-600">Guarde ou imprima os seus jogos em PDF.</p>
+              <BotoesPdf criar={criarPdf} nome="meus-jogos-marjosompe.pdf" titulo="Meus jogos" />
             </div>
             {erro && <p className="text-xs text-red-600 font-bold">{erro}</p>}
           </div>
