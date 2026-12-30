@@ -64,6 +64,66 @@ const Sorteios: React.FC<{ lista: SorteioEspecial[] }> = ({ lista }) => (
   </ul>
 );
 
+type Filtro = 'todas' | 'pares' | 'impares';
+type Ordem = 'numero' | 'mais' | 'menos';
+const FILTROS: { id: Filtro; nome: string }[] = [
+  { id: 'todas', nome: 'Todas' },
+  { id: 'pares', nome: 'Pares' },
+  { id: 'impares', nome: 'Ímpares' },
+];
+const ORDENS: { id: Ordem; nome: string }[] = [
+  { id: 'numero', nome: 'Número' },
+  { id: 'mais', nome: 'Saíram mais' },
+  { id: 'menos', nome: 'Saíram menos' },
+];
+
+const Escolha: React.FC<{ titulo: string; opcoes: { id: string; nome: string }[]; valor: string; mudar: (id: any) => void }> = ({ titulo, opcoes, valor, mudar }) => (
+  <div role="group" aria-label={titulo}>
+    <p className="text-xs font-bold text-slate-500 mb-1">{titulo}</p>
+    <div className="flex gap-1 bg-slate-100 p-1 rounded-xl">
+      {opcoes.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          onClick={() => mudar(o.id)}
+          aria-pressed={valor === o.id}
+          className={`flex-auto px-1 py-2 whitespace-nowrap rounded-lg text-xs font-bold transition-all ${valor === o.id ? 'bg-emerald-600 text-white shadow' : 'text-slate-600 hover:bg-slate-200'}`}
+        >
+          {o.nome}
+        </button>
+      ))}
+    </div>
+  </div>
+);
+
+const TodasDezenas: React.FC<{ contagem: number[] }> = ({ contagem }) => {
+  const [filtro, setFiltro] = useState<Filtro>('todas');
+  const [ordem, setOrdem] = useState<Ordem>('numero');
+  // Empate na quantidade: a dezena menor vem primeiro
+  const lista = contagem
+    .map((q, i) => ({ n: i + 1, q }))
+    .filter(({ n }) => filtro === 'todas' || (n % 2 === 0) === (filtro === 'pares'))
+    .sort((a, b) => (ordem === 'mais' ? b.q - a.q : ordem === 'menos' ? a.q - b.q : 0) || a.n - b.n);
+  return (
+    <details className="border border-slate-200 rounded-2xl p-4">
+      <summary className="font-black text-slate-800 cursor-pointer">Ver as 60 dezenas</summary>
+      <div className="grid sm:grid-cols-2 gap-3 mt-4">
+        <Escolha titulo="Quais dezenas" opcoes={FILTROS} valor={filtro} mudar={setFiltro} />
+        <Escolha titulo="Ordem" opcoes={ORDENS} valor={ordem} mudar={setOrdem} />
+      </div>
+      <p className="mt-3 text-xs text-slate-500">O número pequeno é quantas vezes a dezena saiu.</p>
+      <ol className="grid grid-cols-5 sm:grid-cols-10 gap-2 mt-2">
+        {lista.map(({ n, q }) => (
+          <li key={n} className="text-center bg-slate-50 rounded-xl py-2">
+            <p className="font-black text-slate-800">{fmt(n)}</p>
+            <p className="text-xs text-slate-500">{q}</p>
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+};
+
 const Statistics: React.FC = () => {
   const [aba, setAba] = useState<Aba>('normais');
   const [dados, setDados] = useState<Estatisticas>(estatisticasSalvas);
@@ -135,17 +195,7 @@ const Statistics: React.FC = () => {
               <Cartao titulo="Mais repetidas" icone={<TrendingUp size={18} className="text-emerald-600" />}><Ranking itens={mais} cor="bg-emerald-600" /></Cartao>
               <Cartao titulo="Menos repetidas" icone={<TrendingDown size={18} className="text-slate-500" />}><Ranking itens={menos} cor="bg-slate-500" /></Cartao>
             </div>
-            <details className="border border-slate-200 rounded-2xl p-4">
-              <summary className="font-black text-slate-800 cursor-pointer">Ver as 60 dezenas</summary>
-              <div className="grid grid-cols-5 sm:grid-cols-10 gap-2 mt-4">
-                {dados.normais.map((q, i) => (
-                  <div key={i} className="text-center bg-slate-50 rounded-xl py-2">
-                    <p className="font-black text-slate-800">{fmt(i + 1)}</p>
-                    <p className="text-xs text-slate-500">{q}</p>
-                  </div>
-                ))}
-              </div>
-            </details>
+            <TodasDezenas contagem={dados.normais} />
           </>
         )}
 
