@@ -40,7 +40,7 @@ const Cartela: React.FC<CartelaProps> = ({ type, marcadas, titulo, fixas = [], a
             ? 'bg-amber-300 border-amber-500 text-slate-900'
             : marcada ? pintada : 'bg-white border-slate-200 text-slate-500';
           const classe = `${contagem ? 'h-11 flex-col leading-tight' : onToggle ? 'h-9' : 'h-7'} flex items-center justify-center rounded border text-xs font-bold ${cor} ${marcada && fixas.includes(n) ? 'ring-2 ring-slate-800' : ''}`;
-          const conteudo = contagem ? <>{dois(n)}<span className="text-[11px] font-medium">{contagem[n - 1]}x</span></> : dois(n);
+          const conteudo = contagem ? <>{dois(n)}<span className={`font-medium ${contagem[n - 1] < 100 ? 'text-[11px]' : 'text-[9px] min-[350px]:text-[11px] tracking-tighter'}`}>{contagem[n - 1]}{contagem[n - 1] < 100 && 'x'}</span></> : dois(n);
           return onToggle ? (
             <button key={n} type="button" aria-pressed={marcada} disabled={!marcada && cheia} onClick={() => onToggle(n)} className={`${classe} disabled:opacity-40`}>{conteudo}</button>
           ) : (
