@@ -16,9 +16,9 @@ const dois = (n: number) => String(n).padStart(2, '0');
 const reais = (v: number) => `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
 const num = (v: number) => v.toLocaleString('pt-BR');
 type Modo = 'todos' | 'separados';
-const BASES: { id: Base; nome: string; da: string }[] = [
-  { id: 'virada', nome: 'Mega da Virada', da: 'da Mega da Virada' },
-  { id: 'normal', nome: 'Mega-Sena normal', da: 'da Mega-Sena normal' },
+const BASES: { id: Base; nome: string }[] = [
+  { id: 'virada', nome: 'Mega da Virada' },
+  { id: 'normal', nome: 'Mega-Sena normal' },
 ];
 
 interface Props {
@@ -27,7 +27,7 @@ interface Props {
   onSave: (games: Game[]) => void;
   /** quantos jogos ainda cabem no Histórico sem apagar os antigos */
   vagas: number;
-  /** estatísticas da Virada e da Mega normal: mostra as contagens no volante e libera a escolha dos melhores jogos */
+  /** estatísticas da loteria: mostra as contagens no volante e libera a escolha dos melhores jogos */
   estatisticas?: Dezena[];
 }
 
@@ -42,11 +42,13 @@ const Desdobrador: React.FC<Props> = ({ config, type, onSave, vagas, estatistica
   const [salvos, setSalvos] = useState<Set<number>>(new Set());
 
   const [quantos, setQuantos] = useState('10');
-  const [base, setBase] = useState<Base>('virada');
+  const [base, setBase] = useState<Base>(type === 'MEGA_SENA' ? 'virada' : 'normal'); // só a Mega-Sena tem as duas
   const [melhores, setMelhores] = useState<Melhor[] | null>(null); // null = mostrando todos
 
   const contagem = useMemo(() => estatisticas?.map((d) => (base === 'virada' ? d.virada : d.normais)), [estatisticas, base]);
-  const daBase = BASES.find((b) => b.id === base)!.da;
+  const nomeBase = type === 'MEGA_SENA' ? BASES.find((b) => b.id === base)!.nome : config.name;
+  const artigo = type === 'DIA_DE_SORTE' ? 'o' : 'a';
+  const daBase = `d${artigo} ${nomeBase}`;
   const separados = useMemo(() => separar(dezenas, tamanho), [dezenas, tamanho, mistura]);
   const limite = modo === 'todos' ? MAX_DEZENAS : config.rangeMax;
   const total = modo === 'todos' ? combinacoes(dezenas.length, tamanho) : separados.jogos.length;
@@ -100,7 +102,7 @@ const Desdobrador: React.FC<Props> = ({ config, type, onSave, vagas, estatistica
   };
   const botao = 'flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-black disabled:opacity-40';
 
-  const escolhaBase = (titulo: string) => (
+  const escolhaBase = (titulo: string) => type === 'MEGA_SENA' && (
     <div role="group" aria-label={titulo} className="mt-3">
       <p className="mb-1 text-sm font-bold text-slate-700">{titulo}</p>
       <div className="flex gap-1 bg-slate-100 border border-slate-200 p-1 rounded-xl">
@@ -117,7 +119,7 @@ const Desdobrador: React.FC<Props> = ({ config, type, onSave, vagas, estatistica
         <div>
           <h3 className="font-black text-slate-800">Marque as suas dezenas</h3>
           <p className="mt-1 mb-3 text-sm text-slate-600">O simulador monta os jogos usando só as que você marcar.</p>
-          {contagem && <div className="mb-3 max-w-md mx-auto">{escolhaBase('Mostrar as estatísticas da')}</div>}
+          {contagem && type === 'MEGA_SENA' && <div className="mb-3 max-w-md mx-auto">{escolhaBase('Mostrar as estatísticas da')}</div>}
           <Cartela type={type} marcadas={dezenas} onToggle={tocar} cheia={dezenas.length >= limite} titulo={`${dezenas.length} marcadas`} contagem={contagem} />
           {contagem && <p className="mt-2 text-xs text-slate-600">O número pequeno é quantas vezes a dezena já saiu nos sorteios {daBase}.</p>}
           {dezenas.length > 0 && <button type="button" onClick={() => { setDezenas([]); recomecar(); }} className="mt-2 py-2 text-sm font-bold text-red-700">Limpar dezenas</button>}
@@ -190,7 +192,7 @@ const Desdobrador: React.FC<Props> = ({ config, type, onSave, vagas, estatistica
               )}
               <details className="mt-2 text-xs text-slate-600">
                 <summary className="cursor-pointer py-1 font-bold">Como a nota é feita</summary>
-                <p className="mt-1">Vai de 0 a 100. {base === 'virada' ? 'Metade vem de quantas vezes as dezenas já saíram na Virada. A outra metade vem da mistura: dezenas que já saíram com as que nunca saíram, e pares com ímpares.' : 'Metade vem de quantas vezes as dezenas já saíram nos sorteios normais, comparando os seus jogos entre si. A outra metade vem da mistura: dezenas que mais saem, do meio e que menos saem, e pares com ímpares.'} Quanto mais perto da mistura mais provável, maior a nota.</p>
+                <p className="mt-1">Vai de 0 a 100. {base === 'virada' ? 'Metade vem de quantas vezes as dezenas já saíram na Virada. A outra metade vem da mistura: dezenas que já saíram com as que nunca saíram, e pares com ímpares.' : 'Metade vem de quantas vezes as dezenas já saíram, comparando os seus jogos entre si. A outra metade vem da mistura: dezenas que mais saem, do meio e que menos saem, e pares com ímpares.'} Quanto mais perto da mistura mais provável, maior a nota.</p>
               </details>
               <p className="mt-2 text-xs text-slate-600">"Melhor" é só pelas estatísticas. No sorteio, todo jogo do mesmo tamanho tem a mesma chance.</p>
             </div>
@@ -224,7 +226,7 @@ const Desdobrador: React.FC<Props> = ({ config, type, onSave, vagas, estatistica
                   </div>
                   {melhores && (
                     <p className="max-w-md mx-auto text-xs text-slate-600">
-                      <strong>Nota {Math.round(melhores[i].nota)}</strong>. {base === 'virada' ? 'Na Virada' : 'Na Mega normal'}, as dezenas somam {num(melhores[i].vezes)} saídas. {base === 'normal' ? `${melhores[i].faixas[0]} das que mais saem, ${melhores[i].faixas[1]} do meio e ${melhores[i].faixas[2]} das que menos saem` : melhores[i].novas === 0 ? 'Todas já saíram' : melhores[i].novas === tamanho ? 'Nenhuma saiu ainda' : `${tamanho - melhores[i].novas} já ${tamanho - melhores[i].novas === 1 ? 'saiu' : 'saíram'} e ${melhores[i].novas} nunca ${melhores[i].novas === 1 ? 'saiu' : 'saíram'}`}. {melhores[i].pares} pares e {tamanho - melhores[i].pares} ímpares.
+                      <strong>Nota {Math.round(melhores[i].nota)}</strong>. {base === 'virada' ? 'Na Virada' : type === 'MEGA_SENA' ? 'Na Mega normal' : `N${artigo} ${nomeBase}`}, as dezenas somam {num(melhores[i].vezes)} saídas. {base === 'normal' ? `${melhores[i].faixas[0]} das que mais saem, ${melhores[i].faixas[1]} do meio e ${melhores[i].faixas[2]} das que menos saem` : melhores[i].novas === 0 ? 'Todas já saíram' : melhores[i].novas === tamanho ? 'Nenhuma saiu ainda' : `${tamanho - melhores[i].novas} já ${tamanho - melhores[i].novas === 1 ? 'saiu' : 'saíram'} e ${melhores[i].novas} nunca ${melhores[i].novas === 1 ? 'saiu' : 'saíram'}`}. {melhores[i].pares} pares e {tamanho - melhores[i].pares} ímpares.
                     </p>
                   )}
                 </div>

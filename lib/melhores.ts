@@ -1,8 +1,13 @@
 // Escolhe, dentro de um desdobramento, os jogos que mais combinam com as estatísticas
-// da Mega da Virada ou da Mega-Sena normal.
-import { chance } from './analiseVirada';
+// da loteria. Na Mega-Sena dá para usar as da Mega da Virada ou as dos sorteios normais.
 import { Dezena } from './montador';
 import { combinacoes, jogoNumero } from './desdobrar';
+
+/** Tabela das loterias que só têm uma contagem (todas menos a Mega-Sena). */
+export function tabelaSimples(contagem: number[]): Dezena[] {
+  const ordem = contagem.map((q, i) => ({ n: i + 1, q })).sort((a, b) => b.q - a.q || a.n - b.n).map((x) => x.n);
+  return contagem.map((q, i) => ({ n: i + 1, virada: 0, normais: q, faixa: 'ABC'[Math.floor((ordem.indexOf(i + 1) * 3) / contagem.length)] }));
+}
 
 export type Base = 'virada' | 'normal';
 
@@ -12,12 +17,12 @@ export interface Melhor {
   vezes: number;   // soma de quantas vezes as dezenas saíram nos sorteios da base
   novas: number;   // dezenas que nunca saíram na Virada
   pares: number;
-  faixas: [number, number, number]; // das 20 que mais saem na Mega normal, das 20 do meio e das 20 que menos saem
+  faixas: [number, number, number]; // do terço das dezenas que mais saem, do meio e do terço que menos sai
 }
 
 // Metade da nota: quanto as dezenas já saíram. A outra metade: a mistura das dezenas (1/4) e a de
 // pares e ímpares (1/4), comparadas com a mais provável. Na Virada, a mistura é de novas e já
-// sorteadas; na Mega normal, das que mais saem, do meio e das que menos saem.
+// sorteadas; nos sorteios normais, das que mais saem, do meio e das que menos saem.
 export function melhoresJogos(marcadas: number[], tamanho: number, quantos: number, tabela: Dezena[], base: Base = 'virada'): Melhor[] {
   const total = combinacoes(marcadas.length, tamanho);
   const alvo = Math.min(quantos, total);
@@ -25,21 +30,22 @@ export function melhoresJogos(marcadas: number[], tamanho: number, quantos: numb
   const saidas = (n: number) => (base === 'virada' ? tabela[n - 1].virada : tabela[n - 1].normais);
   const vistas = tabela.filter((d) => d.virada > 0).length;
   const relativa = (grupo: number) => {
-    const c = Array.from({ length: tamanho + 1 }, (_, x) => chance(grupo, x, tamanho));
+    const c = Array.from({ length: tamanho + 1 }, (_, x) => combinacoes(grupo, x) * combinacoes(tabela.length - grupo, tamanho - x));
     const maior = Math.max(...c);
     return c.map((v) => v / maior);
   };
-  const notaMistura = relativa(60 - vistas);
-  const notaPares = relativa(30);
+  const notaMistura = relativa(tabela.length - vistas);
+  const notaPares = relativa(Math.floor(tabela.length / 2));
   const ordenadas = marcadas.map(saidas).sort((a, b) => b - a);
   const somarLista = (l: number[]) => l.reduce((a, b) => a + b, 0);
   const maiorSoma = somarLista(ordenadas.slice(0, tamanho));
-  // Na Mega normal todas as dezenas saíram centenas de vezes: só dá para comparar a partir do jogo que menos saiu
+  // Nos sorteios normais todas as dezenas saíram centenas de vezes: só dá para comparar a partir do jogo que menos saiu
   const menorSoma = base === 'virada' ? 0 : somarLista(ordenadas.slice(-tamanho));
   const notaVezes = (v: number) => (maiorSoma === menorSoma ? (base === 'virada' ? 0 : 1) : (v - menorSoma) / (maiorSoma - menorSoma));
-  const jeitos = (f: number[]) => f.reduce((r, x) => r * combinacoes(20, x), 1);
-  const parte = Math.floor(tamanho / 3);
-  const maisJeitos = jeitos([0, 1, 2].map((i) => parte + (i < tamanho % 3 ? 1 : 0)));
+  const grupos = ['A', 'B', 'C'].map((f) => tabela.filter((d) => d.faixa === f).length);
+  const jeitos = (f: number[]) => f.reduce((r, x, i) => r * combinacoes(grupos[i], x), 1);
+  let maisJeitos = 0;
+  for (let a = 0; a <= tamanho; a++) for (let b = 0; a + b <= tamanho; b++) maisJeitos = Math.max(maisJeitos, jeitos([a, b, tamanho - a - b]));
 
   const todos: Melhor[] = Array.from({ length: total }, (_, indice) => {
     let vezes = 0, novas = 0, pares = 0;

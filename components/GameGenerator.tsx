@@ -7,8 +7,10 @@ import Cartela from './Cartela';
 import ExtraPicker from './ExtraPicker';
 import { Extra, completarExtra, vezesDosTrevos } from '../lib/extras';
 import Desdobrador from './Desdobrador';
-import { Estatisticas, atualizarEstatisticas, estatisticasSalvas } from '../lib/estatisticas';
-import { tabela } from '../lib/montador';
+import { atualizarEstatisticas, estatisticasSalvas } from '../lib/estatisticas';
+import { atualizarResumo, resumoSalvo } from '../lib/estatisticasLoterias';
+import { Dezena, tabela } from '../lib/montador';
+import { tabelaSimples } from '../lib/melhores';
 
 interface GameGeneratorProps {
   config: LotteryConfig;
@@ -25,16 +27,22 @@ const GameGenerator: React.FC<GameGeneratorProps> = ({ config, onSave, type, vag
   const [escolha, setEscolha] = useState<Extra>({}); // trevos ou mês que a pessoa escolheu
   const [extra, setExtra] = useState<Extra>({}); // os do jogo gerado
 
-  // só a Mega-Sena tem as estatísticas da Virada e dos sorteios normais para escolher os melhores jogos
-  const comEstatisticas = type === 'MEGA_SENA' && activeSubTab === 'desdobrar';
-  const [dados, setDados] = useState<Estatisticas>(estatisticasSalvas);
-  const estatisticas = useMemo(() => tabela(dados.virada, dados.normais), [dados]);
+  // estatísticas para escolher os melhores jogos do desdobramento
+  const [estatisticas, setEstatisticas] = useState<Dezena[]>(() => {
+    if (type !== 'MEGA_SENA') return tabelaSimples(resumoSalvo(type).contagem);
+    const e = estatisticasSalvas();
+    return tabela(e.virada, e.normais);
+  });
+  const desdobrando = activeSubTab === 'desdobrar';
   useEffect(() => {
-    if (!comEstatisticas) return;
+    if (!desdobrando) return;
     let ativo = true;
-    atualizarEstatisticas().then((d) => { if (ativo) setDados(d); }).catch(() => { /* fica com as guardadas */ });
+    const busca = type === 'MEGA_SENA'
+      ? atualizarEstatisticas().then((e) => tabela(e.virada, e.normais))
+      : atualizarResumo(type).then((r) => tabelaSimples(r.contagem));
+    busca.then((t) => { if (ativo) setEstatisticas(t); }).catch(() => { /* fica com as guardadas */ });
     return () => { ativo = false; };
-  }, [comEstatisticas]);
+  }, [desdobrando, type]);
 
   const toggleNumber = (n: number) => {
     // depois de completar, tocar em uma dezena do simulador volta para a escolha
@@ -139,7 +147,7 @@ const GameGenerator: React.FC<GameGeneratorProps> = ({ config, onSave, type, vag
         </div>}
       </div>
 
-      {activeSubTab === 'desdobrar' ? <Desdobrador config={config} type={type} onSave={onSave} vagas={vagas} estatisticas={comEstatisticas ? estatisticas : undefined} /> : (
+      {activeSubTab === 'desdobrar' ? <Desdobrador config={config} type={type} onSave={onSave} vagas={vagas} estatisticas={estatisticas} /> : (
       <div className="p-3 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-10">
         {/* Left: Input/Grid Area */}
         <div className="lg:col-span-7 space-y-6">
