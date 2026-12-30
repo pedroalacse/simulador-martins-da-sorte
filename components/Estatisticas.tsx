@@ -1,15 +1,14 @@
 import React, { useState } from 'react';
 import { LOTTERY_CONFIGS } from '../constants';
-import { TipoComBase } from '../lib/estatisticasLoterias';
-import { Game } from '../types';
+import { Game, LotteryType } from '../types';
 import Statistics from './Statistics';
 import EstatisticasLoteria from './EstatisticasLoteria';
 
-const JOGOS: ('MEGA_SENA' | TipoComBase)[] = ['MEGA_SENA', 'DUPLA_SENA', 'MAIS_MILIONARIA', 'DIA_DE_SORTE'];
+const JOGOS = Object.keys(LOTTERY_CONFIGS) as LotteryType[];
 
 // Escolha da loteria nas Estatísticas
 const Estatisticas: React.FC<{ onSave: (jogos: Game[]) => void }> = ({ onSave }) => {
-  const [tipo, setTipo] = useState<(typeof JOGOS)[number]>('MEGA_SENA');
+  const [tipo, setTipo] = useState<LotteryType>('MEGA_SENA');
   return (
     <>
       <div role="group" aria-label="Loteria" className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">

@@ -3,7 +3,7 @@ import { CalendarDays, Clock, Clover, Divide, Info, Loader2, Repeat, TrendingDow
 import { LOTTERY_CONFIGS } from '../constants';
 import { combinacoes } from '../lib/desdobrar';
 import { MESES } from '../lib/extras';
-import { Resumo, TipoComBase, atualizarResumo, resumoSalvo } from '../lib/estatisticasLoterias';
+import { Resumo, TipoComBase, atualizarResumo, resumoSalvo, sorteadas } from '../lib/estatisticasLoterias';
 import { Bola, Cartao, Ranking, TodasDezenas } from './Statistics';
 
 const pct = (v: number) => `${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
@@ -49,7 +49,7 @@ const EstatisticasLoteria: React.FC<{ type: TipoComBase }> = ({ type }) => {
     return () => { ativo = false; };
   }, [type]);
 
-  const k = cfg.minNumbers;
+  const k = sorteadas(type);
   const n = cfg.rangeMax;
   const ordem = d.contagem.map((q, i) => ({ n: i + 1, q })).sort((a, b) => b.q - a.q || a.n - b.n);
   const atrasadas = d.visto.map((v, i) => ({ n: i + 1, q: d.ate - v })).sort((a, b) => b.q - a.q || a.n - b.n).slice(0, 10);
@@ -80,7 +80,7 @@ const EstatisticasLoteria: React.FC<{ type: TipoComBase }> = ({ type }) => {
           <p className="text-xs text-amber-900 leading-relaxed"><strong>É só curiosidade.</strong> Cada sorteio começa do zero: todas as dezenas têm a mesma chance, tenham saído muito, pouco ou estejam atrasadas.</p>
         </div>
         <p className="text-sm text-slate-600">
-          {qtd(d.sorteios, 'sorteio', 'sorteios')}{type === 'DUPLA_SENA' && ', porque cada concurso tem 2'}. Em média, cada dezena saiu {Math.round((d.sorteios * k) / n).toLocaleString('pt-BR')} vezes.
+          {qtd(d.sorteios, 'sorteio', 'sorteios')}{type === 'DUPLA_SENA' && ', porque cada concurso tem 2'}, com {k} dezenas cada. Em média, cada dezena saiu {Math.round((d.sorteios * k) / n).toLocaleString('pt-BR')} vezes.
         </p>
         <div className="grid md:grid-cols-2 gap-4">
           <Cartao titulo="Mais repetidas" icone={<TrendingUp size={18} className="text-emerald-600" />}><Ranking itens={ordem.slice(0, 10)} cor="bg-emerald-600" /></Cartao>
