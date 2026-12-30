@@ -25,7 +25,7 @@ const AvisoVirada: React.FC = () => {
           <li><strong>Apostas:</strong> {aberta ? <strong className="text-amber-800">até quinta, 31/12, às 22h</strong> : 'encerradas'}</li>
           <li><strong>Bolão Caixa pela internet:</strong> {bolao ? 'até sexta, 01/01, às 9h' : 'encerrado'}</li>
         </ul>
-        {aberta && <p className="mt-2">A lotérica pode fechar antes das 22h. Confirme o horário na sua.</p>}
+        {aberta && <p className="mt-2">A lotérica pode fechar antes das 22h. Confirme o horário na sua. <a href="/?noticia=mega-da-virada-2026-ate-quando-apostar" className="font-bold text-emerald-800 underline underline-offset-2">Saiba mais</a></p>}
         <p className="mt-2 text-xs text-slate-600">Horários de Brasília. Este simulador não registra apostas: o jogo só vale se for feito na lotérica ou nos canais da Caixa.</p>
       </div>
     </section>

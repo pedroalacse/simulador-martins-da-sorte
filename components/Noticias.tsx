@@ -1,0 +1,94 @@
+import React, { useEffect } from 'react';
+import { ArrowLeft, ChevronRight, ExternalLink, Newspaper, Share2 } from 'lucide-react';
+import { NOTICIAS, Noticia, enderecoDaNoticia } from '../lib/noticias';
+
+interface Props {
+  aberta: Noticia | null;
+  onAbrir: (n: Noticia | null) => void;
+}
+
+const encerrada = (n: Noticia) => n.encerra !== undefined && Date.now() >= n.encerra;
+
+const Etiquetas: React.FC<{ n: Noticia }> = ({ n }) => (
+  <div className="flex flex-wrap gap-2 text-xs font-bold">
+    <span className="bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full">{n.assunto}</span>
+    {encerrada(n) && <span className="bg-slate-200 text-slate-700 px-2.5 py-1 rounded-full">Prazo encerrado</span>}
+  </div>
+);
+
+const LinkExterno: React.FC<{ nome: string; url: string }> = ({ nome, url }) => (
+  <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-start gap-1.5 text-emerald-800 underline underline-offset-2 hover:text-emerald-600">
+    {nome} <ExternalLink size={14} className="flex-shrink-0 mt-0.5" />
+  </a>
+);
+
+const Artigo: React.FC<{ n: Noticia; onVoltar: () => void }> = ({ n, onVoltar }) => {
+  useEffect(() => {
+    const antes = document.title;
+    document.title = `${n.titulo} | Marjosompe da Sorte`;
+    window.scrollTo(0, 0);
+    return () => { document.title = antes; };
+  }, [n]);
+  return (
+    <article className="max-w-2xl mx-auto bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-8">
+      <button onClick={onVoltar} className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-800 hover:text-emerald-600 mb-4 py-1">
+        <ArrowLeft size={16} /> Todas as notícias
+      </button>
+      <Etiquetas n={n} />
+      <h2 className="text-2xl sm:text-3xl font-black text-slate-900 leading-tight mt-3">{n.titulo}</h2>
+      <p className="text-sm text-slate-600 mt-2">Informações conferidas em {n.conferido}</p>
+      {encerrada(n) && (
+        <p className="mt-4 bg-slate-100 border border-slate-300 rounded-xl p-3 text-sm font-bold text-slate-700">Este prazo já acabou. O artigo continua aqui só para consulta.</p>
+      )}
+      <div className="mt-5 space-y-6 text-slate-700 leading-relaxed">
+        {n.blocos.map((b, i) => (
+          <section key={i} className="space-y-3">
+            {b.titulo && <h3 className="text-lg font-black text-slate-900">{b.titulo}</h3>}
+            {b.texto?.map((t, j) => <p key={j}>{t}</p>)}
+            {b.lista && (
+              <ul className="list-disc pl-5 space-y-1.5 marker:text-emerald-600">
+                {b.lista.map((l, j) => <li key={j}>{l.nome && <strong>{l.nome}: </strong>}{l.texto}</li>)}
+              </ul>
+            )}
+          </section>
+        ))}
+      </div>
+      {n.links && <p className="mt-5 font-bold">Site oficial: {n.links.map(l => <LinkExterno key={l.url} {...l} />)}</p>}
+      <a
+        href={`https://wa.me/?text=${encodeURIComponent(`${n.titulo}\n${enderecoDaNoticia(n)}`)}`}
+        target="_blank" rel="noopener noreferrer"
+        className="mt-6 w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-600 text-white px-5 py-3 rounded-xl font-black text-sm transition-all"
+      >
+        <Share2 size={16} /> Compartilhar no WhatsApp
+      </a>
+      <div className="mt-8 pt-5 border-t border-slate-200 text-sm text-slate-600 space-y-2">
+        <h3 className="font-black text-slate-800">Fontes</h3>
+        <ul className="space-y-1.5">{n.fontes.map(f => <li key={f.url}><LinkExterno {...f} /></li>)}</ul>
+        {n.assunto === 'Loterias e bets' && <p className="pt-2">Loteria é só para maiores de 18 anos. É jogo de azar: jogue com moderação e só o que puder perder.</p>}
+        <p>Site independente, sem ligação com a Caixa nem com o governo. Confirme sempre no canal oficial.</p>
+      </div>
+    </article>
+  );
+};
+
+const Noticias: React.FC<Props> = ({ aberta, onAbrir }) => {
+  if (aberta) return <Artigo n={aberta} onVoltar={() => onAbrir(null)} />;
+  return (
+    <div className="max-w-2xl mx-auto space-y-4">
+      <div>
+        <h2 className="text-2xl font-black text-slate-900 flex items-center gap-2"><Newspaper className="text-emerald-700" size={26} /> Notícias</h2>
+        <p className="text-sm text-slate-600 mt-1">Prazos e novidades explicados de forma simples, com as fontes. Site independente, sem ligação com o governo.</p>
+      </div>
+      {NOTICIAS.map(n => (
+        <button key={n.slug} onClick={() => onAbrir(n)} className="w-full text-left bg-white border border-slate-200 hover:border-emerald-400 rounded-2xl shadow-sm p-5 transition-all">
+          <Etiquetas n={n} />
+          <h3 className="text-lg font-black text-slate-900 leading-snug mt-2">{n.titulo}</h3>
+          <p className="text-sm text-slate-600 mt-1">{n.resumo}</p>
+          <span className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-emerald-800">Ler <ChevronRight size={16} /></span>
+        </button>
+      ))}
+    </div>
+  );
+};
+
+export default Noticias;

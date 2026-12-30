@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { LotteryType, Game, User } from './types';
 import { LOTTERY_CONFIGS, SUPPORT, FEEDBACK_URL } from './constants';
-import { Clover, History as HistoryIcon, LogIn, LogOut, Wallet, Info, Trophy, CloudMoon, ShieldAlert, CheckCircle2, Heart, MessageSquare, PawPrint, BarChart3, Lock } from 'lucide-react';
+import { Clover, History as HistoryIcon, LogIn, LogOut, Wallet, Info, Trophy, CloudMoon, ShieldAlert, CheckCircle2, Heart, MessageSquare, PawPrint, BarChart3, Lock, Newspaper } from 'lucide-react';
 import GameGenerator from './components/GameGenerator';
 import BudgetPlanner from './components/BudgetPlanner';
 import History from './components/History';
@@ -12,11 +12,14 @@ import SupportModal from './components/SupportModal';
 import BichoTable from './components/BichoTable';
 import Estatisticas from './components/Estatisticas';
 import AvisoVirada from './components/AvisoVirada';
+import Noticias from './components/Noticias';
+import { Noticia, noticiaDoLink } from './lib/noticias';
 import ReceivedGames from './components/ReceivedGames';
 import { jogosDoLink, mesmoJogo } from './lib/compartilhar';
 
 const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'generate' | 'budget' | 'history' | 'dreams' | 'bicho' | 'stats'>('generate');
+  const [activeTab, setActiveTab] = useState<'generate' | 'budget' | 'history' | 'dreams' | 'bicho' | 'stats' | 'news'>(() => noticiaDoLink(window.location.search) ? 'news' : 'generate');
+  const [noticia, setNoticia] = useState<Noticia | null>(() => noticiaDoLink(window.location.search));
   const [selectedLottery, setSelectedLottery] = useState<LotteryType>('MEGA_SENA');
   const [history, setHistory] = useState<Game[]>([]);
   const [user, setUser] = useState<User | null>(null);
@@ -27,6 +30,29 @@ const App: React.FC = () => {
   const [support, setSupport] = useState<{ open: boolean; motivo?: string }>({ open: false });
   const openSupport = (motivo?: string) => setSupport({ open: true, motivo });
   const [recebidos, setRecebidos] = useState<Game[]>([]);
+
+  // cada artigo tem endereço próprio (?noticia=...), para compartilhar e para o botão voltar do celular
+  const abrirNoticia = (n: Noticia | null) => {
+    setNoticia(n);
+    window.history.pushState(null, '', n ? `/?noticia=${n.slug}` : '/');
+  };
+  const abrirNoticias = () => {
+    if (noticia) abrirNoticia(null);
+    setActiveTab('news');
+  };
+  useEffect(() => {
+    const aoVoltar = () => {
+      const n = noticiaDoLink(window.location.search);
+      setNoticia(n);
+      if (n) setActiveTab('news');
+    };
+    window.addEventListener('popstate', aoVoltar);
+    return () => window.removeEventListener('popstate', aoVoltar);
+  }, []);
+  // ao sair das notícias, o endereço do artigo não fica na barra
+  useEffect(() => {
+    if (activeTab !== 'news' && noticia) abrirNoticia(null);
+  }, [activeTab]);
 
   const limparLink = () => {
     if (window.location.hash) window.history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -118,6 +144,12 @@ const App: React.FC = () => {
               <BarChart3 size={16} /> Estatísticas
             </button>
             <button 
+              onClick={abrirNoticias}
+              className={`flex items-center gap-2 px-3 xl:px-2 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap ${activeTab === 'news' ? 'bg-white text-emerald-800 shadow-md' : 'hover:bg-emerald-700/50'}`}
+            >
+              <Newspaper size={16} /> Notícias
+            </button>
+            <button 
               onClick={() => setActiveTab('history')}
               className={`flex items-center gap-2 px-3 xl:px-2 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap ${activeTab === 'history' ? 'bg-white text-emerald-800 shadow-md' : 'hover:bg-emerald-700/50'}`}
             >
@@ -143,8 +175,10 @@ const App: React.FC = () => {
       </header>
 
       <main className="flex-grow max-w-7xl mx-auto w-full px-4 py-6">
-        {/* Aviso de idade: só aparece até a pessoa confirmar que tem 18 anos */}
-        {!isAdult ? (
+        {/* Notícias são só leitura e abrem sem o aviso de idade, que aparece até a pessoa confirmar que tem 18 anos */}
+        {activeTab === 'news' ? (
+          <Noticias aberta={noticia} onAbrir={abrirNoticia} />
+        ) : !isAdult ? (
           <div className="max-w-md mx-auto my-6 sm:my-12 bg-white border border-amber-200 rounded-2xl shadow-sm p-5 text-center space-y-3">
             <ShieldAlert className="text-amber-500 mx-auto" size={36} />
             <h2 className="text-lg font-black text-slate-800">Só para maiores de 18 anos</h2>
