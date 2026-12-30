@@ -6,6 +6,7 @@ export interface Bloco {
   titulo?: string;
   texto?: string[];
   lista?: { nome?: string; texto: string }[];
+  tabela?: { colunas: string[]; linhas: string[][] };
 }
 
 export interface Noticia {
@@ -15,6 +16,7 @@ export interface Noticia {
   resumo: string;
   conferido: string; // dd/mm/aaaa em que as fontes foram conferidas
   encerra?: number; // depois disso o artigo mostra que o prazo acabou
+  avisoEncerrado?: string; // texto do aviso depois do prazo, se o padrão não servir
   blocos: Bloco[];
   links?: { nome: string; url: string }[];
   fontes: { nome: string; url: string }[];
@@ -90,6 +92,161 @@ export const NOTICIAS: Noticia[] = [
       { nome: 'ND Mais: funcionamento das lotéricas no dia 31', url: 'https://ndmais.com.br/cidadania/31-de-dezembro-dia-util-quando-bancos-correios-atendem/' },
       { nome: 'PiraNOT: prazos e cuidados com o recibo', url: 'https://www.piranot.com.br/2026/12/29/noticias/economia/loteria/mega-sena/ate-que-horas-apostar-mega-da-virada-2026/' },
       { nome: 'Correio do Estado: horário em Mato Grosso do Sul', url: 'https://correiodoestado.com.br/economia/2026/12/06/mega-da-virada-2026-horario-premio-e-como-apostar.html' },
+    ],
+  },
+  {
+    slug: 'mei-2027-limite-110-mil-prazo-29-de-janeiro',
+    assunto: 'MEI e CNPJ',
+    titulo: 'MEI 2027: limite sobe para R$ 110 mil, e o prazo para entrar ou voltar vai até 29 de janeiro',
+    resumo: 'Veja quem continua MEI automaticamente, quem precisa fazer o pedido e quais datas anotar em 2027.',
+    conferido: '30/12/2026',
+    encerra: Date.UTC(2027, 0, 30, 3, 0), // fim do dia 29/01/2027 em Brasília
+    avisoEncerrado: 'O prazo para pedir a entrada ou a volta ao MEI em 2027 já acabou. As outras datas e regras continuam aqui para consulta.',
+    blocos: [
+      {
+        texto: ['A partir de 1º de janeiro de 2027, o MEI pode faturar até R$ 110 mil por ano. O limite de 2026 é de R$ 81 mil. Em 2028, ele sobe de novo, para R$ 140 mil. A mudança está na Lei Complementar nº 238/2026.'],
+      },
+      {
+        titulo: 'O que acontece com você em 2027',
+        texto: ['Depende de quanto você faturou em 2026:'],
+        tabela: {
+          colunas: ['Faturou em 2026', 'O que acontece'],
+          linhas: [
+            ['Até R$ 97.200', 'Continua MEI automaticamente'],
+            ['Mais de R$ 97.200, até R$ 110 mil', 'Precisa fazer o pedido em janeiro'],
+            ['Mais de R$ 110 mil', 'Não pode ser MEI em janeiro de 2027'],
+          ],
+        },
+      },
+      {
+        texto: [
+          'Em todos os casos, é preciso cumprir as outras regras do MEI. Se você abriu o MEI durante 2026, os valores são menores, proporcionais aos meses de atividade.',
+          'Quem saiu do MEI por passar do limite antigo também pode pedir para voltar, se cumprir as regras novas.',
+        ],
+      },
+      {
+        titulo: 'Passou de R$ 81 mil em 2026? Atenção',
+        texto: ['O limite novo não vale para o que você faturou em 2026. Mesmo quem continua MEI pode ter imposto a pagar sobre o valor que passou. Acima de R$ 97.200, a cobrança pode ser maior, com juros e multa. Procure um contador ou o Sebrae antes de fazer o pedido.'],
+      },
+      {
+        titulo: 'Como fazer o pedido',
+        lista: [
+          { texto: 'Entre no Portal do Simples Nacional a partir de 1º de janeiro.' },
+          { texto: 'Peça a opção pelo Simei, que é o nome do sistema do MEI. Se você ainda não estiver no Simples Nacional, o sistema cria esse outro pedido sozinho.' },
+          { texto: 'Verifique se há dívidas ou pendências e regularize: elas podem fazer o pedido ser negado.' },
+          { texto: 'Acompanhe o resultado no mesmo portal.' },
+          { texto: 'Não deixe para o último dia: o prazo acaba em 29/01/2027, uma sexta-feira.' },
+        ],
+      },
+      {
+        titulo: 'Datas para anotar',
+        lista: [
+          { nome: '20/01/2027', texto: 'pagar a guia mensal (DAS) de dezembro, mesmo sem ter faturado' },
+          { nome: '29/01/2027', texto: 'último dia para pedir a entrada ou a volta ao MEI' },
+          { nome: '31/05/2027', texto: 'último dia para entregar a declaração anual (DASN-Simei) com o faturamento de 2026' },
+        ],
+      },
+      {
+        titulo: 'Também muda: até dois empregados',
+        texto: ['Em 2027, o MEI passa a poder contratar até dois empregados registrados. Hoje, só pode ter um. Cada um deve receber pelo menos o salário mínimo ou o piso da categoria.'],
+      },
+      {
+        titulo: 'Cuidado com golpes',
+        texto: ['O pedido é feito no portal oficial. Desconfie de boletos e mensagens que cobram taxa para "manter" ou "renovar" o seu MEI, e não informe sua senha do gov.br a ninguém.'],
+      },
+    ],
+    links: [
+      { nome: 'Portal do Simples Nacional', url: 'https://www8.receita.fazenda.gov.br/SimplesNacional/' },
+    ],
+    fontes: [
+      { nome: 'Ministério do Empreendedorismo: prazos de janeiro', url: 'https://www.gov.br/memp/pt-br/assuntos/noticias/meis-e-pequenos-negocios-devem-ficar-atentos-aos-prazos-de-janeiro' },
+      { nome: 'Ministério do Empreendedorismo: novo teto do MEI', url: 'https://www.gov.br/memp/pt-br/prospera-mei/teto-do-mei' },
+      { nome: 'Receita Federal: opção pelo Simei é em janeiro', url: 'https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/setembro/opcao-pelo-simei-permanece-em-janeiro' },
+      { nome: 'Receita Federal: roteiro da opção para 2027 (PDF)', url: 'https://www8.receita.fazenda.gov.br/SimplesNacional/Arquivos/manual/Roteiro%20da%20op%C3%A7%C3%A3o%20pelo%20Simles%20Nacional%20para%20o%20ano%20de%202027.pdf' },
+      { nome: 'Senior: resumo da Resolução CGSN nº 198/2026', url: 'https://documentacao.senior.com.br/exigenciaslegais/noticias/federal/2026/2026-11-26-simples-nacional-resolucao-cgsn-no-198-2026-comite-gestor-altera-regras-aplicaveis-ao-mei/' },
+      { nome: 'Acies Contabilidade: quem passou do limite em 2026', url: 'https://www.blog.aciescontabilidade.com.br/post/mei-faturou-acima-81-mil-2026-resolucao-cgsn-198-continua-mei-2027-limite-110-mil' },
+    ],
+  },
+  {
+    slug: 'bolsa-familia-2027-calendario-de-pagamentos',
+    assunto: 'Benefícios e moradia',
+    titulo: 'Bolsa Família 2027: veja o calendário completo e o que muda no pagamento',
+    resumo: 'O pagamento passa de 10 para 4 dias úteis por mês. Em janeiro, começa no dia 18. Confira a sua data pelo final do NIS.',
+    conferido: '30/12/2026',
+    encerra: Date.UTC(2027, 11, 18, 3, 0), // fim do dia 17/12/2027 em Brasília, último pagamento do ano
+    avisoEncerrado: 'Os pagamentos deste calendário já terminaram. Procure o calendário do ano atual no site do ministério.',
+    blocos: [
+      {
+        texto: [
+          'O Bolsa Família vai ser pago em 4 dias úteis por mês, e não mais em 10. A data continua dependendo do último número do NIS do responsável pela família.',
+          'Janeiro e fevereiro são meses de transição, com uma divisão diferente. O modelo definitivo começa em março.',
+        ],
+      },
+      {
+        titulo: 'Janeiro e fevereiro de 2027',
+        tabela: {
+          colunas: ['Final do NIS', 'Janeiro', 'Fevereiro'],
+          linhas: [
+            ['1', '18/01', '15/02'],
+            ['2', '19/01', '16/02'],
+            ['3', '20/01', '17/02'],
+            ['4, 5, 6, 7, 8, 9 e 0', '21/01', '18/02'],
+          ],
+        },
+      },
+      {
+        titulo: 'De março a dezembro de 2027',
+        texto: ['Procure o final do seu NIS no topo e desça até o mês:'],
+        tabela: {
+          colunas: ['Mês', '1 e 2', '3, 4 e 5', '6, 7 e 8', '9 e 0'],
+          linhas: [
+            ['Março', '16/03', '17/03', '18/03', '19/03'],
+            ['Abril', '13/04', '14/04', '15/04', '16/04'],
+            ['Maio', '18/05', '19/05', '20/05', '21/05'],
+            ['Junho', '15/06', '16/06', '17/06', '18/06'],
+            ['Julho', '13/07', '14/07', '15/07', '16/07'],
+            ['Agosto', '17/08', '18/08', '19/08', '20/08'],
+            ['Setembro', '14/09', '15/09', '16/09', '17/09'],
+            ['Outubro', '19/10', '20/10', '21/10', '22/10'],
+            ['Novembro', '16/11', '17/11', '18/11', '19/11'],
+            ['Dezembro', '14/12', '15/12', '16/12', '17/12'],
+          ],
+        },
+      },
+      {
+        texto: ['A portaria permite que o ministério ajuste o calendário se for necessário. Confirme a data no mês do pagamento.'],
+      },
+      {
+        titulo: 'Precisa se recadastrar por causa da mudança?',
+        texto: [
+          'As fontes oficiais que consultamos não pedem recadastramento por causa do novo calendário. O que muda é só o dia do pagamento.',
+          'Mas o Cadastro Único precisa estar sempre em dia. O ministério orienta atualizar os dados em até 2 anos, para evitar o bloqueio do benefício. A atualização é feita no CRAS ou no posto do Cadastro Único da sua cidade.',
+        ],
+      },
+      {
+        titulo: 'Onde receber',
+        lista: [
+          { texto: 'Pelo aplicativo Caixa Tem, que também permite pagar contas e fazer Pix.' },
+          { texto: 'Com o cartão do Bolsa Família, em compras no débito ou para sacar.' },
+          { texto: 'Em agências da Caixa, lotéricas, caixas eletrônicos e correspondentes Caixa Aqui.' },
+        ],
+      },
+      {
+        titulo: 'Cuidado com golpes',
+        lista: [
+          { texto: 'Ninguém pode cobrar taxa para liberar o Bolsa Família. Você tem direito ao valor inteiro.' },
+          { texto: 'Não informe senha, CPF ou NIS em links recebidos por mensagem.' },
+          { texto: 'Este site não consulta nem libera benefícios, e não pede seus dados.' },
+        ],
+      },
+    ],
+    links: [
+      { nome: 'Bolsa Família no site do ministério', url: 'https://www.gov.br/mds/pt-br/acoes-e-programas/bolsa-familia' },
+    ],
+    fontes: [
+      { nome: 'Ministério do Desenvolvimento Social: novo calendário', url: 'https://www.gov.br/mds/pt-br/noticias-e-conteudos/Noticias/2026/bolsa-familia-tera-calendario-de-pagamentos-concentrado-em-quatro-dias-uteis' },
+      { nome: 'Diário Oficial: Portaria MDS nº 1.243/2026', url: 'https://www.in.gov.br/web/dou/-/portaria-mds-n-1.243-de-22-de-dezembro-de-2026-752398766' },
+      { nome: 'Ministério do Desenvolvimento Social: pagamentos e benefícios', url: 'https://www.gov.br/mds/pt-br/acoes-e-programas/bolsa-familia/paginas/pagamentos-e-beneficios' },
     ],
   },
 ];

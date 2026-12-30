@@ -9,6 +9,10 @@ interface Props {
 
 const encerrada = (n: Noticia) => n.encerra !== undefined && Date.now() >= n.encerra;
 
+// prazo mais próximo primeiro; os encerrados vão para o fim
+const ordenadas = () => [...NOTICIAS].sort((a, b) =>
+  Number(encerrada(a)) - Number(encerrada(b)) || (a.encerra ?? Infinity) - (b.encerra ?? Infinity));
+
 const Etiquetas: React.FC<{ n: Noticia }> = ({ n }) => (
   <div className="flex flex-wrap gap-2 text-xs font-bold">
     <span className="bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full">{n.assunto}</span>
@@ -38,7 +42,7 @@ const Artigo: React.FC<{ n: Noticia; onVoltar: () => void }> = ({ n, onVoltar })
       <h2 className="text-2xl sm:text-3xl font-black text-slate-900 leading-tight mt-3">{n.titulo}</h2>
       <p className="text-sm text-slate-600 mt-2">Informações conferidas em {n.conferido}</p>
       {encerrada(n) && (
-        <p className="mt-4 bg-slate-100 border border-slate-300 rounded-xl p-3 text-sm font-bold text-slate-700">Este prazo já acabou. O artigo continua aqui só para consulta.</p>
+        <p className="mt-4 bg-slate-100 border border-slate-300 rounded-xl p-3 text-sm font-bold text-slate-700">{n.avisoEncerrado ?? 'Este prazo já acabou. O artigo continua aqui só para consulta.'}</p>
       )}
       <div className="mt-5 space-y-6 text-slate-700 leading-relaxed">
         {n.blocos.map((b, i) => (
@@ -49,6 +53,21 @@ const Artigo: React.FC<{ n: Noticia; onVoltar: () => void }> = ({ n, onVoltar })
               <ul className="list-disc pl-5 space-y-1.5 marker:text-emerald-600">
                 {b.lista.map((l, j) => <li key={j}>{l.nome && <strong>{l.nome}: </strong>}{l.texto}</li>)}
               </ul>
+            )}
+            {b.tabela && (
+              <table className={`w-full border-collapse [&_th]:py-2 [&_td]:py-2 ${b.tabela.colunas.length > 3 ? 'text-xs sm:text-sm [&_th]:px-1 [&_td]:px-1 sm:[&_th]:px-2 sm:[&_td]:px-2' : 'text-sm [&_th]:px-2 [&_td]:px-2'}`}>
+                <thead>
+                  <tr>{b.tabela.colunas.map(c => <th key={c} scope="col" className="bg-emerald-800 text-white font-bold text-left border border-emerald-800">{c}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {b.tabela.linhas.map(l => (
+                    <tr key={l[0]} className="even:bg-slate-50">
+                      <th scope="row" className="font-bold text-left text-slate-900 border border-slate-200">{l[0]}</th>
+                      {l.slice(1).map((c, j) => <td key={j} className="border border-slate-200">{c}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             )}
           </section>
         ))}
@@ -65,7 +84,7 @@ const Artigo: React.FC<{ n: Noticia; onVoltar: () => void }> = ({ n, onVoltar })
         <h3 className="font-black text-slate-800">Fontes</h3>
         <ul className="space-y-1.5">{n.fontes.map(f => <li key={f.url}><LinkExterno {...f} /></li>)}</ul>
         {n.assunto === 'Loterias e bets' && <p className="pt-2">Loteria é só para maiores de 18 anos. É jogo de azar: jogue com moderação e só o que puder perder.</p>}
-        <p>Site independente, sem ligação com a Caixa nem com o governo. Confirme sempre no canal oficial.</p>
+        <p>Site independente, sem ligação com a Caixa nem com o governo. Este texto é informativo. Confirme sempre no canal oficial.</p>
       </div>
     </article>
   );
@@ -79,7 +98,7 @@ const Noticias: React.FC<Props> = ({ aberta, onAbrir }) => {
         <h2 className="text-2xl font-black text-slate-900 flex items-center gap-2"><Newspaper className="text-emerald-700" size={26} /> Notícias</h2>
         <p className="text-sm text-slate-600 mt-1">Prazos e novidades explicados de forma simples, com as fontes. Site independente, sem ligação com o governo.</p>
       </div>
-      {NOTICIAS.map(n => (
+      {ordenadas().map(n => (
         <button key={n.slug} onClick={() => onAbrir(n)} className="w-full text-left bg-white border border-slate-200 hover:border-emerald-400 rounded-2xl shadow-sm p-5 transition-all">
           <Etiquetas n={n} />
           <h3 className="text-lg font-black text-slate-900 leading-snug mt-2">{n.titulo}</h3>
