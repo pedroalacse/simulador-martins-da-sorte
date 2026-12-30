@@ -29,7 +29,7 @@ const MAX_VOLTAR = 15; // concursos anteriores buscados no máximo, por loteria
 export interface Sorteio {
   numero: number;
   data: string;          // dd/mm/aaaa
-  fechamento: number;    // apostas fecham às 19h (Brasília) do dia do sorteio
+  fechamento: number;    // quando as apostas fecham (ver fechamentoDe)
   dezenas: number[];
   dezenas2?: number[];    // segundo sorteio da Dupla Sena
   trevos?: number[];      // +Milionária
@@ -56,12 +56,21 @@ function lerMes(v: unknown): number | undefined {
   return n >= 1 && n <= 12 ? n : undefined;
 }
 
+// Horário de Brasília (UTC-3) em que as apostas fecham. Um jogo salvo depois disso vale para o concurso seguinte.
+function fechamentoDe(tipoJogo: string, dia: number, mes: number, ano: number): number {
+  if (tipoJogo === 'MEGA_SENA' && mes === 1 && dia === 1) return Date.UTC(ano, 0, 1, 1, 0); // Virada: 22h de 31/12
+  if (mes === 12 && dia === 24) return Date.UTC(ano, 11, 24, 19, 0); // véspera de Natal: 16h
+  const domingo = new Date(Date.UTC(ano, mes - 1, dia)).getUTCDay() === 0;
+  if (domingo) return Date.UTC(ano, mes - 1, dia, 13, 30); // sorteio às 11h: 10h30
+  return Date.UTC(ano, mes - 1, dia, 23, 30); // sorteio às 21h: 20h30
+}
+
 function parseSorteio(d: any): Sorteio {
   const [dia, mes, ano] = String(d.dataApuracao).split('/').map(Number);
   return {
     numero: d.numero,
     data: d.dataApuracao,
-    fechamento: Date.UTC(ano, mes - 1, dia, 22, 0), // 19h em Brasília = 22h UTC
+    fechamento: fechamentoDe(d.tipoJogo, dia, mes, ano),
     dezenas: (d.listaDezenas || []).map((n: string) => parseInt(n, 10)),
     dezenas2: d.listaDezenasSegundoSorteio?.map((n: string) => parseInt(n, 10)),
     trevos: d.trevosSorteados?.map((n: string) => parseInt(n, 10)),

@@ -11,6 +11,7 @@ import DreamGenerator from './components/DreamGenerator';
 import SupportModal from './components/SupportModal';
 import BichoTable from './components/BichoTable';
 import Estatisticas from './components/Estatisticas';
+import AvisoVirada from './components/AvisoVirada';
 import ReceivedGames from './components/ReceivedGames';
 import { jogosDoLink, mesmoJogo } from './lib/compartilhar';
 
@@ -163,6 +164,7 @@ const App: React.FC = () => {
           </div>
         ) : (
           <>
+            <AvisoVirada />
             {recebidos.length > 0 && <ReceivedGames games={recebidos} onSave={salvarRecebidos} onClose={fecharRecebidos} />}
 
             {/* Lottery Selector (só no Gerador e no Orçamento, que usam a loteria escolhida) */}
