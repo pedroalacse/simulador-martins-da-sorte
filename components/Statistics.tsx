@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Info, TrendingUp, TrendingDown, Ban, Loader2 } from 'lucide-react';
 import { Estatisticas, SorteioEspecial, atualizarEstatisticas, contar, estatisticasSalvas } from '../lib/estatisticas';
+import AnaliseVirada from './AnaliseVirada';
 
 type Aba = 'normais' | 'virada' | 'especiais';
 const ABAS: { id: Aba; nome: string }[] = [
@@ -208,6 +209,7 @@ const Statistics: React.FC = () => {
                 <div className="flex flex-wrap gap-1.5">{nunca.map((n) => <Bola key={n} n={n} cor="bg-slate-500" />)}</div>
               </Cartao>
             </div>
+            <AnaliseVirada viradas={dados.virada} />
             <details className="border border-slate-200 rounded-2xl p-4">
               <summary className="font-black text-slate-800 cursor-pointer">Ver todos os resultados da Virada</summary>
               <Sorteios lista={dados.virada} />

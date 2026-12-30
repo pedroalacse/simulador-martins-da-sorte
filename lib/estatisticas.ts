@@ -2,7 +2,13 @@
 // Os sorteios mais novos são buscados na API da Caixa quando a tela abre e somados a esta base.
 import { buscar, Sorteio } from './resultados';
 
-export interface SorteioEspecial { numero: number; data: string; nome: string; dezenas: number[] }
+export interface SorteioEspecial {
+  numero: number;
+  data: string;
+  nome: string;
+  dezenas: number[];
+  faixas?: string; // só na Virada: grupo de cada dezena nos sorteios normais antes dela (ver faixasDe)
+}
 export interface Estatisticas {
   ate: number;
   dataAte: string;
@@ -24,23 +30,23 @@ const NORMAIS = [
   310, 308, 350, 319, 264, 317, 294, 300, 295, 300,
 ];
 const VIRADA: SorteioEspecial[] = [
-  { numero: 1140, data: '31/12/2009', nome: 'Virada 2009', dezenas: [10, 27, 40, 46, 49, 58] },
-  { numero: 1245, data: '31/12/2010', nome: 'Virada 2010', dezenas: [2, 10, 34, 37, 43, 50] },
-  { numero: 1350, data: '31/12/2011', nome: 'Virada 2011', dezenas: [3, 4, 29, 36, 45, 55] },
-  { numero: 1455, data: '31/12/2012', nome: 'Virada 2012', dezenas: [14, 32, 33, 36, 41, 52] },
-  { numero: 1560, data: '31/12/2013', nome: 'Virada 2013', dezenas: [20, 30, 36, 38, 47, 53] },
-  { numero: 1665, data: '31/12/2014', nome: 'Virada 2014', dezenas: [1, 5, 11, 16, 20, 56] },
-  { numero: 1775, data: '31/12/2015', nome: 'Virada 2015', dezenas: [2, 18, 31, 42, 51, 56] },
-  { numero: 1890, data: '31/12/2016', nome: 'Virada 2016', dezenas: [5, 11, 22, 24, 51, 53] },
-  { numero: 2000, data: '31/12/2017', nome: 'Virada 2017', dezenas: [3, 6, 10, 17, 34, 37] },
-  { numero: 2110, data: '31/12/2018', nome: 'Virada 2018', dezenas: [5, 10, 12, 18, 25, 33] },
-  { numero: 2220, data: '31/12/2019', nome: 'Virada 2019', dezenas: [3, 35, 38, 40, 57, 58] },
-  { numero: 2330, data: '31/12/2020', nome: 'Virada 2020', dezenas: [17, 20, 22, 35, 41, 42] },
-  { numero: 2440, data: '31/12/2021', nome: 'Virada 2021', dezenas: [12, 15, 23, 32, 33, 46] },
-  { numero: 2550, data: '31/12/2022', nome: 'Virada 2022', dezenas: [4, 5, 10, 34, 58, 59] },
-  { numero: 2670, data: '31/12/2023', nome: 'Virada 2023', dezenas: [21, 24, 33, 41, 48, 56] },
-  { numero: 2810, data: '31/12/2024', nome: 'Virada 2024', dezenas: [1, 17, 19, 29, 50, 57] },
-  { numero: 2955, data: '01/01/2026', nome: 'Virada 2025', dezenas: [9, 13, 21, 32, 33, 59] },
+  { numero: 1140, data: '31/12/2009', nome: 'Virada 2009', dezenas: [10, 27, 40, 46, 49, 58], faixas: 'BCCCAB' },
+  { numero: 1245, data: '31/12/2010', nome: 'Virada 2010', dezenas: [2, 10, 34, 37, 43, 50], faixas: 'CBAAAB' },
+  { numero: 1350, data: '31/12/2011', nome: 'Virada 2011', dezenas: [3, 4, 29, 36, 45, 55], faixas: 'BAABCC' },
+  { numero: 1455, data: '31/12/2012', nome: 'Virada 2012', dezenas: [14, 32, 33, 36, 41, 52], faixas: 'CAABAA' },
+  { numero: 1560, data: '31/12/2013', nome: 'Virada 2013', dezenas: [20, 30, 36, 38, 47, 53], faixas: 'CBBCBA' },
+  { numero: 1665, data: '31/12/2014', nome: 'Virada 2014', dezenas: [1, 5, 11, 16, 20, 56], faixas: 'CACACB' },
+  { numero: 1775, data: '31/12/2015', nome: 'Virada 2015', dezenas: [2, 18, 31, 42, 51, 56], faixas: 'BBBAAB' },
+  { numero: 1890, data: '31/12/2016', nome: 'Virada 2016', dezenas: [5, 11, 22, 24, 51, 53], faixas: 'ACCAAA' },
+  { numero: 2000, data: '31/12/2017', nome: 'Virada 2017', dezenas: [3, 6, 10, 17, 34, 37], faixas: 'CBAABB' },
+  { numero: 2110, data: '31/12/2018', nome: 'Virada 2018', dezenas: [5, 10, 12, 18, 25, 33], faixas: 'AABBCA' },
+  { numero: 2220, data: '31/12/2019', nome: 'Virada 2019', dezenas: [3, 35, 38, 40, 57, 58], faixas: 'CBBCCC' },
+  { numero: 2330, data: '31/12/2020', nome: 'Virada 2020', dezenas: [17, 20, 22, 35, 41, 42], faixas: 'ACCABA' },
+  { numero: 2440, data: '31/12/2021', nome: 'Virada 2021', dezenas: [12, 15, 23, 32, 33, 46], faixas: 'BCABAB' },
+  { numero: 2550, data: '31/12/2022', nome: 'Virada 2022', dezenas: [4, 5, 10, 34, 58, 59], faixas: 'AAAACC' },
+  { numero: 2670, data: '31/12/2023', nome: 'Virada 2023', dezenas: [21, 24, 33, 41, 48, 56], faixas: 'CBAACB' },
+  { numero: 2810, data: '31/12/2024', nome: 'Virada 2024', dezenas: [1, 17, 19, 29, 50, 57], faixas: 'CACBBC' },
+  { numero: 2955, data: '01/01/2026', nome: 'Virada 2025', dezenas: [9, 13, 21, 32, 33, 59], faixas: 'CBCAAC' },
 ];
 const ESPECIAIS: SorteioEspecial[] = [
   { numero: 3010, data: '24/05/2026', nome: 'Mega-Sena 30 anos', dezenas: [3, 30, 33, 35, 45, 47] },
@@ -64,6 +70,12 @@ export function contar(sorteios: { dezenas: number[] }[]): number[] {
   return c;
 }
 
+// A = entre as 20 que mais saíram, B = as 20 do meio, C = as 20 que menos saíram (empate: a menor na frente)
+export function faixasDe(dezenas: number[], normais: number[]): string {
+  const ordem = normais.map((q, i) => ({ n: i + 1, q })).sort((a, b) => b.q - a.q || a.n - b.n).map((x) => x.n);
+  return dezenas.map((n) => 'ABC'[Math.floor(ordem.indexOf(n) / 20)]).join('');
+}
+
 export function somar(novos: Sorteio[]): Estatisticas {
   const e: Estatisticas = {
     ate: BASE_ATE, dataAte: BASE_DATA, totalNormais: TOTAL_NORMAIS,
@@ -74,7 +86,7 @@ export function somar(novos: Sorteio[]): Estatisticas {
     if (s.numero !== e.ate + 1 || s.dezenas.length !== 6 || s.dezenas.some((n) => !(n >= 1 && n <= 60))) return;
     const virada = s.especial ? anoDaVirada(s.data) : null;
     const item = { numero: s.numero, data: s.data, dezenas: s.dezenas };
-    if (virada) e.virada.push({ ...item, nome: `Virada ${virada}` });
+    if (virada) e.virada.push({ ...item, nome: `Virada ${virada}`, faixas: faixasDe(s.dezenas, e.normais) });
     else if (s.especial) e.especiais.push({ ...item, nome: 'Mega-Sena especial' });
     else { s.dezenas.forEach((n) => { e.normais[n - 1]++; }); e.totalNormais++; }
     e.ate = s.numero;
