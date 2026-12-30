@@ -2,7 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { Check, Download, Save, Shuffle } from 'lucide-react';
 import { Game, LotteryConfig, LotteryType } from '../types';
 import { combinacoes, jogoNumero, separar } from '../lib/desdobrar';
+import { Extra, completarExtra, textoExtra, vezesDosTrevos } from '../lib/extras';
 import Cartela from './Cartela';
+import ExtraPicker from './ExtraPicker';
 import ShareButton from './ShareButton';
 
 const MAX_DEZENAS = 20; // no modo "todos os jogos"
@@ -26,12 +28,15 @@ const Desdobrador: React.FC<Props> = ({ config, type, onSave, vagas }) => {
   const [modo, setModo] = useState<Modo>('todos');
   const [mistura, setMistura] = useState(0);
   const [mostrar, setMostrar] = useState(0); // 0 = ainda não criou
+  const [escolha, setEscolha] = useState<Extra>({}); // trevos ou mês que a pessoa escolheu
+  const [extra, setExtra] = useState<Extra>({}); // os dos jogos criados
   const [salvos, setSalvos] = useState<Set<number>>(new Set());
 
   const separados = useMemo(() => separar(dezenas, tamanho), [dezenas, tamanho, mistura]);
   const limite = modo === 'todos' ? MAX_DEZENAS : config.rangeMax;
   const total = modo === 'todos' ? combinacoes(dezenas.length, tamanho) : separados.jogos.length;
-  const preco = config.prices.find((p) => p.numbers === tamanho)!.price;
+  const vezes = vezesDosTrevos(type, escolha.trevos?.length ?? 0);
+  const preco = config.prices.find((p) => p.numbers === tamanho)!.price * vezes;
   const jogo = (i: number) => (modo === 'todos' ? jogoNumero(dezenas, tamanho, i) : separados.jogos[i]);
   const passou = dezenas.length > limite;
   const pronto = total > 0 && !passou;
@@ -52,6 +57,7 @@ const Desdobrador: React.FC<Props> = ({ config, type, onSave, vagas }) => {
     timestamp: Date.now(),
     cost: preco,
     source: 'Desdobramento',
+    ...extra,
   });
   const salvar = (indices: number[]) => {
     onSave(indices.map(paraSalvar));
@@ -59,7 +65,7 @@ const Desdobrador: React.FC<Props> = ({ config, type, onSave, vagas }) => {
   };
   const faltamSalvar = pronto && total <= 100 ? Array.from({ length: total }, (_, i) => i).filter((i) => !salvos.has(i)) : [];
   const baixar = () => {
-    const linhas = [`${config.name}: ${num(total)} jogos de ${tamanho} dezenas`, `Dezenas escolhidas: ${dezenas.map(dois).join(' ')}`, `Valor total: ${reais(total * preco)}`, ''];
+    const linhas = [`${config.name}: ${num(total)} jogos de ${tamanho} dezenas`, `Dezenas escolhidas: ${dezenas.map(dois).join(' ')}`, `Valor total: ${reais(total * preco)}`, ...(textoExtra(extra) ? [`${textoExtra(extra)} (em todos os jogos)`] : []), ''];
     for (let i = 0; i < total; i++) linhas.push(`Jogo ${i + 1}: ${jogo(i).map(dois).join(' ')}`);
     const url = URL.createObjectURL(new Blob(['\ufeff' + linhas.join('\r\n')], { type: 'text/plain;charset=utf-8' }));
     const a = document.createElement('a');
@@ -78,12 +84,13 @@ const Desdobrador: React.FC<Props> = ({ config, type, onSave, vagas }) => {
           <p className="mt-1 mb-3 text-sm text-slate-600">O simulador monta os jogos usando só as que você marcar.</p>
           <Cartela type={type} marcadas={dezenas} onToggle={tocar} cheia={dezenas.length >= limite} titulo={`${dezenas.length} marcadas`} />
           {dezenas.length > 0 && <button type="button" onClick={() => { setDezenas([]); recomecar(); }} className="mt-2 py-2 text-sm font-bold text-red-700">Limpar dezenas</button>}
+          <div className="mt-3"><ExtraPicker type={type} valor={escolha} mudar={(e) => { setEscolha(e); recomecar(); }} /></div>
         </div>
 
         <div className="space-y-4">
           <label className="block text-sm font-bold text-slate-700">Dezenas em cada jogo
             <select value={tamanho} onChange={(e) => { setTamanho(Number(e.target.value)); recomecar(); }} className="mt-1 block w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 font-bold text-slate-800">
-              {config.prices.map((p) => <option key={p.numbers} value={p.numbers}>{p.numbers} dezenas: {reais(p.price)} cada</option>)}
+              {config.prices.map((p) => <option key={p.numbers} value={p.numbers}>{p.numbers} dezenas: {reais(p.price * vezes)} cada</option>)}
             </select>
           </label>
           <fieldset className="space-y-2">
@@ -109,12 +116,14 @@ const Desdobrador: React.FC<Props> = ({ config, type, onSave, vagas }) => {
                 <p className="text-sm text-slate-700">Com {dezenas.length} dezenas dá para fazer</p>
                 <p className="text-2xl font-black text-emerald-800">{num(total)} {total === 1 ? 'jogo' : 'jogos'} de {tamanho}</p>
                 <p className="mt-1 text-sm text-slate-700">Valor total: <strong>{reais(total * preco)}</strong></p>
-                {unico && <p className="mt-2 text-xs text-slate-600">Um único jogo de {dezenas.length} dezenas custa {reais(unico.price)} e cobre todas essas combinações.</p>}
+                {type === 'MAIS_MILIONARIA' && <p className="mt-2 text-xs text-slate-600">Todos os jogos saem com os mesmos trevos.</p>}
+                {type === 'DIA_DE_SORTE' && <p className="mt-2 text-xs text-slate-600">Todos os jogos saem com o mesmo Mês da Sorte.</p>}
+                {unico && <p className="mt-2 text-xs text-slate-600">Um único jogo de {dezenas.length} dezenas custa {reais(unico.price * vezes)} e cobre todas essas combinações.</p>}
                 {modo === 'separados' && separados.sobra.length > 0 && <p className="mt-2 text-xs text-slate-600">{separados.sobra.length === 1 ? 'Ficou de fora' : 'Ficaram de fora'}: {separados.sobra.map(dois).join(', ')}.</p>}
               </>
             )}
           </div>
-          <button type="button" disabled={!pronto} onClick={() => { recomecar(); if (modo === 'separados' && mostrar) setMistura((m) => m + 1); setMostrar(POR_VEZ); }} className={`${botao} w-full bg-emerald-700 hover:bg-emerald-600 text-white`}>
+          <button type="button" disabled={!pronto} onClick={() => { recomecar(); if (modo === 'separados' && mostrar) setMistura((m) => m + 1); setExtra(completarExtra(type, escolha)); setMostrar(POR_VEZ); }} className={`${botao} w-full bg-emerald-700 hover:bg-emerald-600 text-white`}>
             <Shuffle size={18} /> {mostrar && modo === 'separados' ? 'Misturar de novo' : total > 1 ? `Criar os ${num(total)} jogos` : 'Criar o jogo'}
           </button>
         </div>
@@ -142,7 +151,7 @@ const Desdobrador: React.FC<Props> = ({ config, type, onSave, vagas }) => {
               const dz = jogo(i);
               return (
                 <div key={i}>
-                  <Cartela type={type} marcadas={dz} titulo={`Jogo ${num(i + 1)}`} />
+                  <Cartela type={type} marcadas={dz} titulo={`Jogo ${num(i + 1)}`} {...extra} />
                   <div className="max-w-md mx-auto mt-1 flex items-center justify-between gap-2">
                     <span className="text-sm font-black text-slate-800">{dz.map(dois).join(' ')}</span>
                     <button type="button" disabled={salvos.has(i) || vagas === 0} onClick={() => salvar([i])} className="flex-shrink-0 flex items-center gap-1 py-2 text-sm font-bold text-emerald-800 disabled:text-slate-500">

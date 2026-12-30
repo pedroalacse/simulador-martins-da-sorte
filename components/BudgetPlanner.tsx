@@ -1,6 +1,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { LotteryConfig, Game, LotteryType } from '../types';
+import { completarExtra } from '../lib/extras';
 // Fix: Added missing 'Info' import from lucide-react to resolve "Cannot find name 'Info'" error
 import { Calculator, PlayCircle, Coins, ChevronRight, Info } from 'lucide-react';
 
@@ -52,7 +53,8 @@ const BudgetPlanner: React.FC<BudgetPlannerProps> = ({ config, onSave, type }) =
         numbers: nums.sort((a, b) => a - b),
         numDezenas: sim.numbers,
         timestamp: Date.now(),
-        cost: sim.pricePerGame
+        cost: sim.pricePerGame,
+        ...completarExtra(type)
       });
     }
     onSave(newGames);

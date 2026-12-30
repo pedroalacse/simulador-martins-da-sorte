@@ -13,18 +13,18 @@ const ABAS: { id: Aba; nome: string }[] = [
 const fmt = (n: number) => String(n).padStart(2, '0');
 const vezes = (n: number) => `${n} ${n === 1 ? 'vez' : 'vezes'}`;
 
-const Bola: React.FC<{ n: number; cor?: string }> = ({ n, cor = 'bg-emerald-600' }) => (
+export const Bola: React.FC<{ n: number; cor?: string }> = ({ n, cor = 'bg-emerald-600' }) => (
   <span className={`w-9 h-9 flex-shrink-0 flex items-center justify-center text-white font-black rounded-full text-sm ${cor}`}>{fmt(n)}</span>
 );
 
-const Cartao: React.FC<{ titulo: string; icone: React.ReactNode; children: React.ReactNode }> = ({ titulo, icone, children }) => (
+export const Cartao: React.FC<{ titulo: string; icone: React.ReactNode; children: React.ReactNode }> = ({ titulo, icone, children }) => (
   <section className="border border-slate-200 rounded-2xl p-4">
     <h3 className="flex items-center gap-2 font-black text-slate-800 mb-3">{icone} {titulo}</h3>
     {children}
   </section>
 );
 
-const Ranking: React.FC<{ itens: { n: number; q: number }[]; cor: string }> = ({ itens, cor }) => (
+export const Ranking: React.FC<{ itens: { n: number; q: number }[]; cor: string }> = ({ itens, cor }) => (
   <ol className="grid grid-cols-2 gap-2">
     {itens.map(({ n, q }) => (
       <li key={n} className="flex items-center gap-2">
@@ -98,7 +98,7 @@ const Escolha: React.FC<{ titulo: string; opcoes: { id: string; nome: string }[]
   </div>
 );
 
-const TodasDezenas: React.FC<{ contagem: number[] }> = ({ contagem }) => {
+export const TodasDezenas: React.FC<{ contagem: number[] }> = ({ contagem }) => {
   const [filtro, setFiltro] = useState<Filtro>('todas');
   const [ordem, setOrdem] = useState<Ordem>('numero');
   // Empate na quantidade: a dezena menor vem primeiro
@@ -108,7 +108,7 @@ const TodasDezenas: React.FC<{ contagem: number[] }> = ({ contagem }) => {
     .sort((a, b) => (ordem === 'mais' ? b.q - a.q : ordem === 'menos' ? a.q - b.q : 0) || a.n - b.n);
   return (
     <details className="border border-slate-200 rounded-2xl p-4">
-      <summary className="font-black text-slate-800 cursor-pointer">Ver as 60 dezenas</summary>
+      <summary className="font-black text-slate-800 cursor-pointer">Ver as {contagem.length} dezenas</summary>
       <div className="grid sm:grid-cols-2 gap-3 mt-4">
         <Escolha titulo="Quais dezenas" opcoes={FILTROS} valor={filtro} mudar={setFiltro} />
         <Escolha titulo="Ordem" opcoes={ORDENS} valor={ordem} mudar={setOrdem} />

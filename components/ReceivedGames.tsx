@@ -1,6 +1,7 @@
 import React from 'react';
 import { Game } from '../types';
 import { LOTTERY_CONFIGS } from '../constants';
+import { textoExtra } from '../lib/extras';
 import { Share2, Save, X } from 'lucide-react';
 
 interface ReceivedGamesProps {
@@ -38,6 +39,7 @@ const ReceivedGames: React.FC<ReceivedGamesProps> = ({ games, onSave, onClose })
                   <span key={n} className="w-8 h-8 flex items-center justify-center border-2 border-slate-100 rounded-lg font-black text-xs text-slate-700">{dois(n)}</span>
                 ))}
               </div>
+              {textoExtra(g) && <span className="text-xs font-bold text-slate-600">{textoExtra(g)}</span>}
             </div>
           );
         })}

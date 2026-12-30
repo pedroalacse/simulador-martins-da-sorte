@@ -70,6 +70,60 @@ export const LOTTERY_CONFIGS: Record<LotteryType, LotteryConfig> = {
     prices: [
       { numbers: 10, price: 3.50 }
     ]
+  },
+  DUPLA_SENA: {
+    name: 'Dupla Sena',
+    minNumbers: 6,
+    maxNumbers: 15,
+    rangeMax: 50,
+    color: 'bg-rose-800',
+    prices: [
+      { numbers: 6, price: 3.00 },
+      { numbers: 7, price: 21.00 },
+      { numbers: 8, price: 84.00 },
+      { numbers: 9, price: 252.00 },
+      { numbers: 10, price: 630.00 },
+      { numbers: 11, price: 1386.00 },
+      { numbers: 12, price: 2772.00 },
+      { numbers: 13, price: 5148.00 },
+      { numbers: 14, price: 9009.00 },
+      { numbers: 15, price: 15015.00 }
+    ]
+  },
+  // preço com 2 trevos; com mais trevos, ver vezesDosTrevos em lib/extras.ts
+  MAIS_MILIONARIA: {
+    name: '+Milionária',
+    minNumbers: 6,
+    maxNumbers: 12,
+    rangeMax: 50,
+    color: 'bg-indigo-800',
+    prices: [
+      { numbers: 6, price: 6.00 },
+      { numbers: 7, price: 42.00 },
+      { numbers: 8, price: 168.00 },
+      { numbers: 9, price: 504.00 },
+      { numbers: 10, price: 1260.00 },
+      { numbers: 11, price: 2772.00 },
+      { numbers: 12, price: 5544.00 }
+    ]
+  },
+  DIA_DE_SORTE: {
+    name: 'Dia de Sorte',
+    minNumbers: 7,
+    maxNumbers: 15,
+    rangeMax: 31,
+    color: 'bg-amber-700',
+    prices: [
+      { numbers: 7, price: 2.50 },
+      { numbers: 8, price: 20.00 },
+      { numbers: 9, price: 90.00 },
+      { numbers: 10, price: 300.00 },
+      { numbers: 11, price: 825.00 },
+      { numbers: 12, price: 1980.00 },
+      { numbers: 13, price: 4290.00 },
+      { numbers: 14, price: 8580.00 },
+      { numbers: 15, price: 16087.50 }
+    ]
   }
 };
 

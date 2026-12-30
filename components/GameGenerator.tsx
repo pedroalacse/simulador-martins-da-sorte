@@ -4,6 +4,8 @@ import { LotteryConfig, Game, LotteryType } from '../types';
 import { Sparkles, Save, RotateCcw, LayoutGrid, Wand2, Layers } from 'lucide-react';
 import ShareButton from './ShareButton';
 import Cartela from './Cartela';
+import ExtraPicker from './ExtraPicker';
+import { Extra, completarExtra, vezesDosTrevos } from '../lib/extras';
 import Desdobrador from './Desdobrador';
 
 interface GameGeneratorProps {
@@ -18,6 +20,8 @@ const GameGenerator: React.FC<GameGeneratorProps> = ({ config, onSave, type, vag
   const [activeSubTab, setActiveSubTab] = useState<'random' | 'completer' | 'desdobrar'>('random');
   const [selectedNumbers, setSelectedNumbers] = useState<number[]>([]);
   const [generatedResult, setGeneratedResult] = useState<number[]>([]);
+  const [escolha, setEscolha] = useState<Extra>({}); // trevos ou mês que a pessoa escolheu
+  const [extra, setExtra] = useState<Extra>({}); // os do jogo gerado
 
   const toggleNumber = (n: number) => {
     // depois de completar, tocar em uma dezena do simulador volta para a escolha
@@ -61,25 +65,27 @@ const GameGenerator: React.FC<GameGeneratorProps> = ({ config, onSave, type, vag
     }
 
     setGeneratedResult(finalNumbers.sort((a, b) => a - b));
+    setExtra(completarExtra(type, escolha));
   };
 
   const handleSave = () => {
     if (generatedResult.length === 0) return;
-    const price = config.prices.find(p => p.numbers === numDezenas)?.price || 0;
     onSave([{
       id: Math.random().toString(36).substr(2, 9).toUpperCase(),
       lotteryType: type,
       numbers: generatedResult,
       numDezenas,
       timestamp: Date.now(),
-      cost: price
+      cost: currentPrice,
+      ...extra
     }]);
     setGeneratedResult([]);
     setSelectedNumbers([]);
     alert("Jogo salvo no histórico!");
   };
 
-  const currentPrice = config.prices.find(p => p.numbers === numDezenas)?.price || 0;
+  const currentPrice = (config.prices.find(p => p.numbers === numDezenas)?.price || 0) * vezesDosTrevos(type, escolha.trevos?.length ?? 0);
+  const doJogo = generatedResult.length > 0 ? extra : {};
 
   return (
     <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
@@ -134,7 +140,7 @@ const GameGenerator: React.FC<GameGeneratorProps> = ({ config, onSave, type, vag
                   {selectedNumbers.length} / {numDezenas} selecionadas
                 </span>
               </div>
-              <Cartela type={type} marcadas={generatedResult.length > 0 ? generatedResult : selectedNumbers} fixas={selectedNumbers} onToggle={toggleNumber} cheia={selectedNumbers.length >= numDezenas} />
+              <Cartela type={type} marcadas={generatedResult.length > 0 ? generatedResult : selectedNumbers} fixas={selectedNumbers} onToggle={toggleNumber} cheia={selectedNumbers.length >= numDezenas} {...doJogo} />
               <p className="text-xs text-slate-500 text-center">As dezenas com contorno escuro são as que você escolheu.</p>
             </div>
           ) : (
@@ -142,10 +148,11 @@ const GameGenerator: React.FC<GameGeneratorProps> = ({ config, onSave, type, vag
               <h3 className="font-black text-slate-800 flex items-center gap-2">
                 <Sparkles className="text-emerald-600" size={20} /> Sua cartela
               </h3>
-              <Cartela type={type} marcadas={generatedResult} titulo={generatedResult.length > 0 ? undefined : 'Em branco'} />
+              <Cartela type={type} marcadas={generatedResult} titulo={generatedResult.length > 0 ? undefined : 'Em branco'} {...doJogo} />
               {generatedResult.length === 0 && <p className="text-sm text-slate-600 text-center">Toque em GERAR para o simulador marcar as {numDezenas} dezenas.</p>}
             </div>
           )}
+          <ExtraPicker type={type} valor={escolha} mudar={(e) => { setEscolha(e); setGeneratedResult([]); }} />
         </div>
 
         {/* Right: Preview Area */}
@@ -213,7 +220,7 @@ const GameGenerator: React.FC<GameGeneratorProps> = ({ config, onSave, type, vag
           </div>
           {generatedResult.length > 0 && (
             <ShareButton
-              games={[{ id: 'novo', lotteryType: type, numbers: generatedResult, numDezenas, timestamp: Date.now(), cost: currentPrice }]}
+              games={[{ id: 'novo', lotteryType: type, numbers: generatedResult, numDezenas, timestamp: Date.now(), cost: currentPrice, ...extra }]}
               label="COMPARTILHAR ESTE JOGO"
               className="flex items-center justify-center gap-2 bg-sky-600 text-white py-4 px-6 rounded-2xl font-black hover:bg-sky-700 transition-all shadow-lg active:scale-95"
             />

@@ -1,6 +1,7 @@
 import React from 'react';
 import { LotteryType } from '../types';
 import { LOTTERY_CONFIGS } from '../constants';
+import { MESES, TOTAL_TREVOS } from '../lib/extras';
 
 interface CartelaProps {
   type: LotteryType;
@@ -13,12 +14,14 @@ interface CartelaProps {
   /** se existir, dá para tocar nas dezenas */
   onToggle?: (n: number) => void;
   cheia?: boolean;
+  trevos?: number[];
+  mes?: number;
 }
 
 const dois = (n: number) => String(n).padStart(2, '0');
 
 // Desenho do volante: todas as dezenas da loteria, com as do jogo pintadas.
-const Cartela: React.FC<CartelaProps> = ({ type, marcadas, titulo, fixas = [], acertos = [], onToggle, cheia }) => {
+const Cartela: React.FC<CartelaProps> = ({ type, marcadas, titulo, fixas = [], acertos = [], onToggle, cheia, trevos, mes }) => {
   const cfg = LOTTERY_CONFIGS[type];
   const pintada = `${cfg.color} border-transparent ${type === 'TIMEMANIA' ? 'text-slate-900' : 'text-white'}`;
   const colunas = cfg.rangeMax === 25 ? 'grid-cols-5' : 'grid-cols-10';
@@ -42,6 +45,15 @@ const Cartela: React.FC<CartelaProps> = ({ type, marcadas, titulo, fixas = [], a
           );
         })}
       </div>
+      {trevos && (
+        <div className="flex flex-wrap items-center gap-1 px-2 pb-2 text-xs font-bold text-slate-700">
+          <span className="mr-1">Trevos</span>
+          {Array.from({ length: TOTAL_TREVOS }, (_, i) => i + 1).map((t) => (
+            <span key={t} className={`w-8 h-7 flex items-center justify-center rounded border ${trevos.includes(t) ? pintada : 'bg-white border-slate-200 text-slate-500'}`}>{t}</span>
+          ))}
+        </div>
+      )}
+      {mes && <p className="px-2 pb-2 text-xs font-bold text-slate-700">Mês da Sorte: <span className={`${pintada} rounded px-2 py-1`}>{MESES[mes - 1]}</span></p>}
     </div>
   );
 };

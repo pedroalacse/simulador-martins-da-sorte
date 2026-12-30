@@ -6,6 +6,7 @@ import { LOTTERY_CONFIGS } from '../constants';
 import { Trash2, Calendar, Hash, Tag, Clock, Wand2, Calculator, CloudMoon, Search, PartyPopper, Heart, Loader2, Share2 } from 'lucide-react';
 import ShareButton from './ShareButton';
 import Cartela from './Cartela';
+import { textoExtra } from '../lib/extras';
 
 interface HistoryProps {
   history: Game[];
@@ -84,13 +85,13 @@ const History: React.FC<HistoryProps> = ({ history, onClear, onSupport }) => {
                   <h3 className="font-black text-xl">Parabéns! 🎉</h3>
                   <p className="text-sm font-semibold">
                     {premiados.length === 1 ? 'Um jogo seu' : `${premiados.length} jogos seus`} acert{premiados.length === 1 ? 'ou' : 'aram'} uma faixa de prêmio —
-                    o melhor fez {resultados[melhor.id].acertos} acertos na {LOTTERY_CONFIGS[melhor.lotteryType].name} (concurso {resultados[melhor.id].sorteio?.numero}).
+                    o melhor teve {resultados[melhor.id].detalhe} na {LOTTERY_CONFIGS[melhor.lotteryType].name} (concurso {resultados[melhor.id].sorteio?.numero}).
                     Confira sempre na lotérica ou no app oficial da Caixa.
                   </p>
                 </div>
                 {onSupport && (
                   <button
-                    onClick={() => onSupport(`Parabéns pelos ${resultados[melhor.id].acertos} acertos! Se o simulador te ajudou, considere apoiar o projeto.`)}
+                    onClick={() => onSupport(`Parabéns: ${resultados[melhor.id].detalhe}! Se o simulador te ajudou, considere apoiar o projeto.`)}
                     className="flex items-center gap-2 bg-emerald-800 text-white px-5 py-3 rounded-xl font-black text-sm hover:bg-emerald-900 transition-all whitespace-nowrap"
                   >
                     <Heart size={16} /> APOIAR O PROJETO
@@ -118,6 +119,7 @@ const History: React.FC<HistoryProps> = ({ history, onClear, onSupport }) => {
               const datePart = d.toLocaleDateString('pt-BR');
               const timePart = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
               const res = resultados[game.id];
+              const sorteadas = [...(res?.sorteio?.dezenas ?? []), ...(res?.sorteio?.dezenas2 ?? [])];
               
               return (
                 <div key={game.id} className="group relative flex flex-col lg:flex-row lg:items-center justify-between gap-6 p-6 bg-white hover:bg-slate-50 border border-slate-100 hover:border-emerald-200 rounded-2xl transition-all shadow-sm hover:shadow-md">
@@ -155,7 +157,7 @@ const History: React.FC<HistoryProps> = ({ history, onClear, onSupport }) => {
                   <div className="flex flex-col gap-2 lg:items-center max-w-2xl">
                     <div className="flex flex-wrap gap-1.5 lg:justify-center">
                       {game.numbers.map((n, i) => {
-                        const acertou = res?.status === 'conferido' && res.sorteio?.dezenas.includes(n);
+                        const acertou = res?.status === 'conferido' && sorteadas.includes(n);
                         return (
                           <span key={i} className={`w-9 h-9 flex items-center justify-center border-2 font-black rounded-xl text-xs shadow-sm transition-colors ${acertou ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-100 text-slate-700 hover:border-emerald-500 hover:text-emerald-700'}`}>
                             {fmtNum(n)}
@@ -163,13 +165,14 @@ const History: React.FC<HistoryProps> = ({ history, onClear, onSupport }) => {
                         );
                       })}
                     </div>
+                    {textoExtra(game) && <span className="text-sm font-bold text-slate-700">{textoExtra(game)}</span>}
                     <details className="w-full sm:w-96">
                       <summary className="cursor-pointer py-1 text-sm font-bold text-emerald-800 lg:text-center">Ver cartela</summary>
-                      <div className="mt-2"><Cartela type={game.lotteryType} marcadas={game.numbers} acertos={res?.status === 'conferido' ? res.sorteio?.dezenas : undefined} /></div>
+                      <div className="mt-2"><Cartela type={game.lotteryType} marcadas={game.numbers} acertos={res?.status === 'conferido' ? sorteadas : undefined} trevos={game.trevos} mes={game.mes} /></div>
                     </details>
                     {res?.status === 'conferido' && (
                       <span className={`text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-lg ${res.premiado ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-500'}`}>
-                        Concurso {res.sorteio?.numero} ({res.sorteio?.data}): {res.acertos} acerto{res.acertos === 1 ? '' : 's'}
+                        Concurso {res.sorteio?.numero} ({res.sorteio?.data}): {res.detalhe}
                         {res.premiado ? (res.valorFaixa ? ` — prêmio da faixa R$ ${res.valorFaixa.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} 🎉` : ' — faixa premiada 🎉') : ''}
                       </span>
                     )}

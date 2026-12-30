@@ -10,7 +10,7 @@ import LoginModal from './components/LoginModal';
 import DreamGenerator from './components/DreamGenerator';
 import SupportModal from './components/SupportModal';
 import BichoTable from './components/BichoTable';
-import Statistics from './components/Statistics';
+import Estatisticas from './components/Estatisticas';
 import ReceivedGames from './components/ReceivedGames';
 import { jogosDoLink, mesmoJogo } from './lib/compartilhar';
 
@@ -165,8 +165,8 @@ const App: React.FC = () => {
           <>
             {recebidos.length > 0 && <ReceivedGames games={recebidos} onSave={salvarRecebidos} onClose={fecharRecebidos} />}
 
-            {/* Lottery Selector (não aparece na Tabela do Bicho nem nas Estatísticas) */}
-            {activeTab !== 'bicho' && activeTab !== 'stats' && <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            {/* Lottery Selector (só no Gerador e no Orçamento, que usam a loteria escolhida) */}
+            {(activeTab === 'generate' || activeTab === 'budget') && <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4 mb-6">
               {(Object.keys(LOTTERY_CONFIGS) as LotteryType[]).map((type) => {
                 const cfg = LOTTERY_CONFIGS[type];
                 const active = selectedLottery === type;
@@ -174,10 +174,10 @@ const App: React.FC = () => {
                   <button
                     key={type}
                     onClick={() => setSelectedLottery(type)}
-                    className={`p-5 rounded-2xl transition-all border-2 text-left relative overflow-hidden group ${active ? `${cfg.color} text-white border-transparent shadow-xl ring-4 ring-emerald-500/20` : 'bg-white border-slate-200 hover:border-emerald-300 shadow-sm'}`}
+                    className={`p-3 sm:p-5 rounded-2xl transition-all border-2 text-left relative overflow-hidden group ${active ? `${cfg.color} text-white border-transparent shadow-xl ring-4 ring-emerald-500/20` : 'bg-white border-slate-200 hover:border-emerald-300 shadow-sm'}`}
                   >
                     <div className="relative z-10">
-                      <h4 className="font-black text-xl tracking-tight">{cfg.name}</h4>
+                      <h4 className="font-black text-lg sm:text-xl tracking-tight">{cfg.name}</h4>
                       <p className={`text-xs font-bold uppercase tracking-widest ${active ? 'text-white/70' : 'text-slate-400'}`}>01 a {cfg.rangeMax}</p>
                     </div>
                     {active && <CheckCircle2 className="absolute right-4 top-1/2 -translate-y-1/2 opacity-20" size={60} />}
@@ -191,7 +191,7 @@ const App: React.FC = () => {
               {activeTab === 'budget' && <BudgetPlanner config={config} onSave={addGamesToHistory} type={selectedLottery} />}
               {activeTab === 'dreams' && <DreamGenerator config={config} onSave={addGamesToHistory} type={selectedLottery} />}
               {activeTab === 'bicho' && <BichoTable />}
-              {activeTab === 'stats' && <Statistics onSave={addGamesToHistory} />}
+              {activeTab === 'stats' && <Estatisticas onSave={addGamesToHistory} />}
               {activeTab === 'history' && <History history={history} onClear={() => setHistory([])} onSupport={SUPPORT.pixKey ? openSupport : undefined} />}
             </div>
           </>
