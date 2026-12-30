@@ -44,4 +44,4 @@ const comb = (n: number, k: number): number => {
 };
 
 // Chance de o próximo sorteio ter x dezenas de um grupo com `grupo` dezenas (sorteio de 6 entre 60)
-export const chance = (grupo: number, x: number) => (comb(grupo, x) * comb(60 - grupo, 6 - x)) / comb(60, 6);
+export const chance = (grupo: number, x: number, total = 6) => (comb(grupo, x) * comb(60 - grupo, total - x)) / comb(60, total);

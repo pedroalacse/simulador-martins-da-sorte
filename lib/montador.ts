@@ -1,4 +1,4 @@
-// Monta um jogo de 6 dezenas da Mega-Sena a partir dos tipos que a pessoa escolheu nas estatísticas.
+// Monta um jogo da Mega-Sena (6 a 20 dezenas) a partir dos tipos que a pessoa escolheu nas estatísticas.
 import { SorteioEspecial, contar, faixasDe } from './estatisticas';
 import { chance } from './analiseVirada';
 
@@ -59,22 +59,23 @@ export function atender(dezenas: Dezena[], pedidos: Pedido[]): Escolhida[] | nul
 }
 
 // Completa ao acaso, várias vezes, e fica com a que mais se parece com a mistura mais provável:
-// novas/já sorteadas na Virada, 2 de cada grupo da Mega normal e 3 pares + 3 ímpares
-export function montar(dezenas: Dezena[], pedidos: Pedido[]): Escolhida[] | null {
+// novas/já sorteadas na Virada, um terço de cada grupo da Mega normal e metade pares
+export function montar(dezenas: Dezena[], pedidos: Pedido[], total: number): Escolhida[] | null {
   const fixas = atender(dezenas, pedidos);
   if (!fixas) return null;
   const vistas = dezenas.filter((d) => d.virada > 0).length;
-  const jaSairam = [0, 1, 2, 3, 4, 5, 6].reduce((m, x) => (chance(vistas, x) > chance(vistas, m) ? x : m), 0);
+  const jaSairam = Array.from({ length: total + 1 }, (_, x) => x)
+    .reduce((m, x) => (chance(vistas, x, total) > chance(vistas, m, total) ? x : m), 0);
   const conta = (l: Dezena[], f: (d: Dezena) => boolean) => l.filter(f).length;
   const distancia = (l: Dezena[]) =>
     2 * Math.abs(conta(l, (d) => d.virada > 0) - jaSairam)
-    + ['A', 'B', 'C'].reduce((t, f) => t + Math.abs(conta(l, (d) => d.faixa === f) - 2), 0)
-    + Math.abs(conta(l, (d) => d.n % 2 === 0) - 3);
+    + ['A', 'B', 'C'].reduce((t, f) => t + Math.abs(conta(l, (d) => d.faixa === f) - total / 3), 0)
+    + Math.abs(conta(l, (d) => d.n % 2 === 0) - total / 2);
   const livres = dezenas.filter((d) => !fixas.some((f) => f.n === d.n));
   let melhor: Escolhida[] = fixas;
   let menor = Infinity;
   for (let i = 0; i < TENTATIVAS; i++) {
-    const jogo = [...fixas, ...embaralhar(livres).slice(0, 6 - fixas.length).map((d) => ({ ...d, pedido: null }))];
+    const jogo = [...fixas, ...embaralhar(livres).slice(0, total - fixas.length).map((d) => ({ ...d, pedido: null }))];
     const dist = distancia(jogo);
     if (dist < menor) { menor = dist; melhor = jogo; }
   }
