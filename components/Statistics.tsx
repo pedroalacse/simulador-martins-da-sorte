@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Info, TrendingUp, TrendingDown, Ban, Loader2 } from 'lucide-react';
 import { Estatisticas, SorteioEspecial, atualizarEstatisticas, contar, estatisticasSalvas } from '../lib/estatisticas';
 import { Game } from '../types';
+import { relatorioLoteria } from '../lib/relatorioLoteria';
 import AnaliseTrancada from './AnaliseTrancada';
+import ResumoLoteria from './ResumoLoteria';
 import { Escolha, FILTROS, Filtro, ORDENS, Ordem, ordenarDezenas } from './OrdemDezenas';
 
 type Aba = 'normais' | 'virada' | 'especiais';
@@ -157,6 +159,7 @@ const Statistics: React.FC<{ onSave: (jogos: Game[]) => void; vagas: number }> =
 
         {aba === 'normais' && (
           <>
+            <ResumoLoteria nome="Mega-Sena" perfil={dados.perfil} pdf={() => relatorioLoteria('Mega-Sena', dados.perfil, dados.ate, dados.dataAte)} arquivo="resumo-mega-sena.pdf" />
             <p className="text-sm text-slate-600">{dados.totalNormais.toLocaleString('pt-BR')} sorteios, sem contar a Virada e os especiais. Em média, cada dezena saiu {Math.round(dados.totalNormais / 10)} vezes.</p>
             <div className="grid md:grid-cols-2 gap-4">
               <Cartao titulo="Mais repetidas" icone={<TrendingUp size={18} className="text-emerald-600" />}><Ranking itens={mais} cor="bg-emerald-600" /></Cartao>

@@ -4,6 +4,9 @@ import { LOTTERY_CONFIGS } from '../constants';
 import { combinacoes } from '../lib/desdobrar';
 import { MESES } from '../lib/extras';
 import { Resumo, TipoComBase, atualizarResumo, resumoSalvo, sorteadas } from '../lib/estatisticasLoterias';
+import { perfilDoResumo } from '../lib/estatisticasLoterias';
+import { relatorioLoteria } from '../lib/relatorioLoteria';
+import ResumoLoteria from './ResumoLoteria';
 import { Bola, Cartao, Ranking, TodasDezenas } from './Statistics';
 
 const pct = (v: number) => `${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
@@ -79,6 +82,7 @@ const EstatisticasLoteria: React.FC<{ type: TipoComBase }> = ({ type }) => {
           <Info className="text-amber-600 flex-shrink-0" size={18} />
           <p className="text-xs text-amber-900 leading-relaxed"><strong>É só curiosidade.</strong> Cada sorteio começa do zero: todas as dezenas têm a mesma chance, tenham saído muito, pouco ou estejam atrasadas.</p>
         </div>
+        <ResumoLoteria nome={cfg.name} perfil={perfilDoResumo(d)} pdf={() => relatorioLoteria(cfg.name, perfilDoResumo(d), d.ate, d.dataAte)} arquivo={`resumo-${type.toLowerCase().replace(/_/g, '-')}.pdf`} />
         <p className="text-sm text-slate-600">
           {qtd(d.sorteios, 'sorteio', 'sorteios')}{type === 'DUPLA_SENA' && ', porque cada concurso tem 2'}, com {k} dezenas cada. Em média, cada dezena saiu {Math.round((d.sorteios * k) / n).toLocaleString('pt-BR')} vezes.
         </p>

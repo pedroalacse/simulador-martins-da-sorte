@@ -1,6 +1,8 @@
 // Estatísticas da Mega-Sena: contagem pronta até o concurso BASE_ATE.
 // Os sorteios mais novos são buscados na API da Caixa quando a tela abre e somados a esta base.
 import { buscar, Sorteio } from './resultados';
+import { Perfil, somarNoPerfil } from './perfil';
+import { PERFIL_NORMAL } from './baseMega';
 
 export interface SorteioEspecial {
   numero: number;
@@ -14,6 +16,7 @@ export interface Estatisticas {
   dataAte: string;
   totalNormais: number;
   normais: number[]; // posição 0 = dezena 01
+  perfil: Perfil;    // só dos sorteios normais
   virada: SorteioEspecial[];
   especiais: SorteioEspecial[];
 }
@@ -79,7 +82,7 @@ export function faixasDe(dezenas: number[], normais: number[]): string {
 export function somar(novos: Sorteio[]): Estatisticas {
   const e: Estatisticas = {
     ate: BASE_ATE, dataAte: BASE_DATA, totalNormais: TOTAL_NORMAIS,
-    normais: [...NORMAIS], virada: [...VIRADA], especiais: [...ESPECIAIS],
+    normais: [...NORMAIS], perfil: { ...JSON.parse(JSON.stringify(PERFIL_NORMAL)), sorteios: TOTAL_NORMAIS, contagem: [...NORMAIS] }, virada: [...VIRADA], especiais: [...ESPECIAIS],
   };
   [...novos].sort((a, b) => a.numero - b.numero).forEach((s) => {
     // só soma em sequência e com as 6 dezenas certas, para nunca mostrar contagem furada
@@ -88,7 +91,7 @@ export function somar(novos: Sorteio[]): Estatisticas {
     const item = { numero: s.numero, data: s.data, dezenas: s.dezenas };
     if (virada) e.virada.push({ ...item, nome: `Virada ${virada}`, faixas: faixasDe(s.dezenas, e.normais) });
     else if (s.especial) e.especiais.push({ ...item, nome: 'Mega-Sena especial' });
-    else { s.dezenas.forEach((n) => { e.normais[n - 1]++; }); e.totalNormais++; }
+    else { s.dezenas.forEach((n) => { e.normais[n - 1]++; }); e.totalNormais++; somarNoPerfil(e.perfil, s.dezenas); }
     e.ate = s.numero;
     e.dataAte = s.data;
   });

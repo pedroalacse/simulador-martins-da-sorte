@@ -4,13 +4,14 @@ import { buscar, Sorteio } from './resultados';
 import { LotteryType } from '../types';
 import { LOTTERY_CONFIGS } from '../constants';
 import { BASES } from './basesLoterias';
+import { Formato, Perfil, formatoVazio, somarFormato } from './perfil';
 
 export type TipoComBase = Exclude<LotteryType, 'MEGA_SENA'>;
 
 /** Quantas dezenas saem em cada sorteio. Na Timemania o jogo tem 10, mas são sorteadas 7. */
 export const sorteadas = (tipo: TipoComBase) => (tipo === 'TIMEMANIA' ? 7 : LOTTERY_CONFIGS[tipo].minNumbers);
 
-export interface Resumo {
+export interface Resumo extends Formato {
   inicio: string;       // data do concurso 1
   ate: number;          // último concurso somado
   dataAte: string;
@@ -33,6 +34,7 @@ export const vazio = (tipo: TipoComBase): Resumo => {
     inicio: '', ate: 0, dataAte: '', sorteios: 0, contagem: zeros(c.rangeMax), visto: zeros(c.rangeMax),
     pares: zeros(sorteadas(tipo) + 1), repetidas: zeros(sorteadas(tipo) + 1), ultimas: [],
     trevos: tipo === 'MAIS_MILIONARIA' ? zeros(6) : [], meses: tipo === 'DIA_DE_SORTE' ? zeros(12) : [],
+    ...formatoVazio(c.rangeMax, sorteadas(tipo)),
   };
 };
 
@@ -55,6 +57,7 @@ export function somarConcursos(tipo: TipoComBase, base: Resumo, novos: Concurso[
       l.forEach((n) => { r.contagem[n - 1]++; r.visto[n - 1] = s.numero; });
       r.pares[l.filter((n) => n % 2 === 0).length]++;
       if (r.ultimas[i]) r.repetidas[l.filter((n) => r.ultimas[i].includes(n)).length]++;
+      somarFormato(r, l, c.rangeMax);
       r.sorteios++;
     });
     r.ultimas = listas as number[][];
@@ -66,6 +69,8 @@ export function somarConcursos(tipo: TipoComBase, base: Resumo, novos: Concurso[
   }
   return r;
 }
+
+export const perfilDoResumo = (r: Resumo): Perfil => ({ ...r, atraso: r.visto.map((v) => r.ate - v), ultima: r.ultimas[0] ?? [] });
 
 const MAX_NOVOS = 200; // por visita; o que faltar continua na próxima
 const EM_PARALELO = 5;

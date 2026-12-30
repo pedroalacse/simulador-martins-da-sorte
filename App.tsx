@@ -4,6 +4,7 @@ import { LotteryType, Game, User } from './types';
 import { LOTTERY_CONFIGS, SUPPORT, FEEDBACK_URL } from './constants';
 import { Clover, History as HistoryIcon, LogIn, LogOut, Wallet, Info, Trophy, CloudMoon, ShieldAlert, CheckCircle2, Heart, MessageSquare, PawPrint, BarChart3, Lock, Newspaper } from 'lucide-react';
 import GameGenerator from './components/GameGenerator';
+import ResumoNoGerador from './components/ResumoNoGerador';
 import BudgetPlanner from './components/BudgetPlanner';
 import History from './components/History';
 import LoginModal from './components/LoginModal';
@@ -223,6 +224,7 @@ const App: React.FC = () => {
             </div>}
 
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+              {activeTab === 'generate' && <ResumoNoGerador key={`resumo-${selectedLottery}`} type={selectedLottery} />}
               {activeTab === 'generate' && <GameGenerator key={selectedLottery} config={config} onSave={addGamesToHistory} type={selectedLottery} vagas={Math.max(0, 100 - history.length)} />}
               {activeTab === 'budget' && <BudgetPlanner config={config} onSave={addGamesToHistory} type={selectedLottery} />}
               {activeTab === 'dreams' && <DreamGenerator config={config} onSave={addGamesToHistory} type={selectedLottery} />}
