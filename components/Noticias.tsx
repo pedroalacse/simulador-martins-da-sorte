@@ -38,6 +38,10 @@ const Artigo: React.FC<{ n: Noticia; onVoltar: () => void }> = ({ n, onVoltar })
       <button onClick={onVoltar} className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-800 hover:text-emerald-600 mb-4 py-1">
         <ArrowLeft size={16} /> Todas as notícias
       </button>
+      <figure className="mb-4">
+        <img src={n.capa.src} alt={n.capa.alt} width={1200} height={675} className="w-full h-auto rounded-xl bg-slate-100" />
+        <figcaption className="text-xs text-slate-600 mt-1">Imagem ilustrativa, criada com inteligência artificial.</figcaption>
+      </figure>
       <Etiquetas n={n} />
       <h2 className="text-2xl sm:text-3xl font-black text-slate-900 leading-tight mt-3">{n.titulo}</h2>
       <p className="text-sm text-slate-600 mt-2">Informações conferidas em {n.conferido}</p>
@@ -100,6 +104,7 @@ const Noticias: React.FC<Props> = ({ aberta, onAbrir }) => {
       </div>
       {ordenadas().map(n => (
         <button key={n.slug} onClick={() => onAbrir(n)} className="w-full text-left bg-white border border-slate-200 hover:border-emerald-400 rounded-2xl shadow-sm p-5 transition-all">
+          <img src={n.capa.src} alt="" loading="lazy" width={1200} height={675} className="w-full h-auto rounded-xl bg-slate-100 mb-3" />
           <Etiquetas n={n} />
           <h3 className="text-lg font-black text-slate-900 leading-snug mt-2">{n.titulo}</h3>
           <p className="text-sm text-slate-600 mt-1">{n.resumo}</p>

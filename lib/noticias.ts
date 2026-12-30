@@ -11,6 +11,7 @@ export interface Bloco {
 
 export interface Noticia {
   slug: string; // endereço do artigo: /?noticia=slug (não mudar depois de publicado)
+  capa: { src: string; alt: string }; // imagem 1200x675 em public/capas
   assunto: Assunto;
   titulo: string;
   resumo: string;
@@ -25,6 +26,7 @@ export interface Noticia {
 export const NOTICIAS: Noticia[] = [
   {
     slug: 'mega-da-virada-2026-ate-quando-apostar',
+    capa: { src: '/capas/mega-da-virada-2026.jpg', alt: 'Mulher sorrindo mostra um volante da Mega da Virada com seis dezenas marcadas' },
     assunto: 'Loterias e bets',
     titulo: 'Mega da Virada 2026: até quando apostar e que horas as lotéricas fecham',
     resumo: 'As apostas vão até as 22h de quinta, 31/12, mas a lotérica pode fechar bem antes. Veja os prazos e o que fazer se ela já estiver fechada.',
@@ -96,6 +98,7 @@ export const NOTICIAS: Noticia[] = [
   },
   {
     slug: 'mei-2027-limite-110-mil-prazo-29-de-janeiro',
+    capa: { src: '/capas/mei-2027.jpg', alt: 'Dono de uma pequena loja sorri no balcão, com caderno e calculadora' },
     assunto: 'MEI e CNPJ',
     titulo: 'MEI 2027: limite sobe para R$ 110 mil, e o prazo para entrar ou voltar vai até 29 de janeiro',
     resumo: 'Veja quem continua MEI automaticamente, quem precisa fazer o pedido e quais datas anotar em 2027.',
@@ -169,6 +172,7 @@ export const NOTICIAS: Noticia[] = [
   },
   {
     slug: 'bolsa-familia-2027-calendario-de-pagamentos',
+    capa: { src: '/capas/bolsa-familia-2027.jpg', alt: 'Mulher na cozinha, com o celular na mão, olha um calendário com dias circulados' },
     assunto: 'Benefícios e moradia',
     titulo: 'Bolsa Família 2027: veja o calendário completo e o que muda no pagamento',
     resumo: 'O pagamento passa de 10 para 4 dias úteis por mês. Em janeiro, começa no dia 18. Confira a sua data pelo final do NIS.',
