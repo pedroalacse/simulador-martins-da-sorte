@@ -101,7 +101,7 @@ const App: React.FC = () => {
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       {/* Header */}
       <header className="bg-emerald-800 text-white shadow-xl sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex flex-col xl:flex-row justify-between items-center gap-4">
+        <div className="max-w-7xl mx-auto px-4 py-3 flex flex-col md:flex-row md:flex-wrap justify-between items-center gap-4 md:gap-y-2">
           <div className="flex items-center gap-3">
             <div className="bg-white p-2 rounded-xl shadow-inner">
               <Clover className="text-emerald-700 w-7 h-7" />
@@ -112,7 +112,7 @@ const App: React.FC = () => {
             </div>
           </div>
 
-          <nav className="flex items-center gap-1 overflow-x-auto w-full md:w-auto max-w-full pb-2 md:pb-0">
+          <nav className="flex items-center gap-1 overflow-x-auto w-full max-w-full pb-2 md:order-last md:flex-wrap md:justify-center md:overflow-visible md:pb-0">
             <button 
               onClick={() => setActiveTab('generate')}
               className={`flex items-center gap-2 px-3 xl:px-2 py-2 rounded-lg text-sm font-bold transition-all whitespace-nowrap ${activeTab === 'generate' ? 'bg-white text-emerald-800 shadow-md' : 'hover:bg-emerald-700/50'}`}
