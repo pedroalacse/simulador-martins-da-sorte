@@ -16,12 +16,14 @@ interface CartelaProps {
   cheia?: boolean;
   trevos?: number[];
   mes?: number;
+  /** quantas vezes cada dezena saiu: aparece pequeno embaixo do número */
+  contagem?: number[];
 }
 
 const dois = (n: number) => String(n).padStart(2, '0');
 
 // Desenho do volante: todas as dezenas da loteria, com as do jogo pintadas.
-const Cartela: React.FC<CartelaProps> = ({ type, marcadas, titulo, fixas = [], acertos = [], onToggle, cheia, trevos, mes }) => {
+const Cartela: React.FC<CartelaProps> = ({ type, marcadas, titulo, fixas = [], acertos = [], onToggle, cheia, trevos, mes, contagem }) => {
   const cfg = LOTTERY_CONFIGS[type];
   const pintada = `${cfg.color} border-transparent ${type === 'TIMEMANIA' ? 'text-slate-900' : 'text-white'}`;
   const colunas = cfg.rangeMax === 25 ? 'grid-cols-5' : 'grid-cols-10';
@@ -37,11 +39,12 @@ const Cartela: React.FC<CartelaProps> = ({ type, marcadas, titulo, fixas = [], a
           const cor = acertos.includes(n) && marcada
             ? 'bg-amber-300 border-amber-500 text-slate-900'
             : marcada ? pintada : 'bg-white border-slate-200 text-slate-500';
-          const classe = `${onToggle ? 'h-9' : 'h-7'} flex items-center justify-center rounded border text-xs font-bold ${cor} ${marcada && fixas.includes(n) ? 'ring-2 ring-slate-800' : ''}`;
+          const classe = `${contagem ? 'h-11 flex-col leading-tight' : onToggle ? 'h-9' : 'h-7'} flex items-center justify-center rounded border text-xs font-bold ${cor} ${marcada && fixas.includes(n) ? 'ring-2 ring-slate-800' : ''}`;
+          const conteudo = contagem ? <>{dois(n)}<span className="text-[11px] font-medium">{contagem[n - 1]}x</span></> : dois(n);
           return onToggle ? (
-            <button key={n} type="button" aria-pressed={marcada} disabled={!marcada && cheia} onClick={() => onToggle(n)} className={`${classe} disabled:opacity-40`}>{dois(n)}</button>
+            <button key={n} type="button" aria-pressed={marcada} disabled={!marcada && cheia} onClick={() => onToggle(n)} className={`${classe} disabled:opacity-40`}>{conteudo}</button>
           ) : (
-            <span key={n} className={classe}>{dois(n)}</span>
+            <span key={n} className={classe}>{conteudo}</span>
           );
         })}
       </div>

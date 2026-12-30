@@ -7,7 +7,7 @@ import EstatisticasLoteria from './EstatisticasLoteria';
 const JOGOS = Object.keys(LOTTERY_CONFIGS) as LotteryType[];
 
 // Escolha da loteria nas Estatísticas
-const Estatisticas: React.FC<{ onSave: (jogos: Game[]) => void }> = ({ onSave }) => {
+const Estatisticas: React.FC<{ onSave: (jogos: Game[]) => void; vagas: number }> = ({ onSave, vagas }) => {
   const [tipo, setTipo] = useState<LotteryType>('MEGA_SENA');
   return (
     <>
@@ -18,7 +18,7 @@ const Estatisticas: React.FC<{ onSave: (jogos: Game[]) => void }> = ({ onSave })
           </button>
         ))}
       </div>
-      {tipo === 'MEGA_SENA' ? <Statistics onSave={onSave} /> : <EstatisticasLoteria key={tipo} type={tipo} />}
+      {tipo === 'MEGA_SENA' ? <Statistics onSave={onSave} vagas={vagas} /> : <EstatisticasLoteria key={tipo} type={tipo} />}
     </>
   );
 };

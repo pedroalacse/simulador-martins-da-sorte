@@ -227,7 +227,7 @@ const App: React.FC = () => {
               {activeTab === 'budget' && <BudgetPlanner config={config} onSave={addGamesToHistory} type={selectedLottery} />}
               {activeTab === 'dreams' && <DreamGenerator config={config} onSave={addGamesToHistory} type={selectedLottery} />}
               {activeTab === 'bicho' && <BichoTable />}
-              {activeTab === 'stats' && <Estatisticas onSave={addGamesToHistory} />}
+              {activeTab === 'stats' && <Estatisticas onSave={addGamesToHistory} vagas={Math.max(0, 100 - history.length)} />}
               {activeTab === 'history' && <History history={history} onClear={() => setHistory([])} onSupport={SUPPORT.pixKey ? openSupport : undefined} />}
             </div>
           </>

@@ -126,7 +126,7 @@ export const TodasDezenas: React.FC<{ contagem: number[] }> = ({ contagem }) => 
   );
 };
 
-const Statistics: React.FC<{ onSave: (jogos: Game[]) => void }> = ({ onSave }) => {
+const Statistics: React.FC<{ onSave: (jogos: Game[]) => void; vagas: number }> = ({ onSave, vagas }) => {
   const [aba, setAba] = useState<Aba>('normais');
   const [dados, setDados] = useState<Estatisticas>(estatisticasSalvas);
   const [busca, setBusca] = useState<'buscando' | 'ok' | 'erro'>('buscando');
@@ -210,7 +210,7 @@ const Statistics: React.FC<{ onSave: (jogos: Game[]) => void }> = ({ onSave }) =
                 <div className="flex flex-wrap gap-1.5">{nunca.map((n) => <Bola key={n} n={n} cor="bg-slate-500" />)}</div>
               </Cartao>
             </div>
-            <AnaliseTrancada viradas={dados.virada} normais={dados.normais} onSave={onSave} />
+            <AnaliseTrancada viradas={dados.virada} normais={dados.normais} onSave={onSave} vagas={vagas} />
             <details className="border border-slate-200 rounded-2xl p-4">
               <summary className="font-black text-slate-800 cursor-pointer">Ver todos os resultados da Virada</summary>
               <Sorteios lista={dados.virada} />
