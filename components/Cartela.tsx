@@ -18,12 +18,14 @@ interface CartelaProps {
   mes?: number;
   /** quantas vezes cada dezena saiu: aparece pequeno embaixo do número */
   contagem?: number[];
+  /** quais dezenas desenhar e em que ordem; sem isso, todas em ordem de número */
+  dezenas?: number[];
 }
 
 const dois = (n: number) => String(n).padStart(2, '0');
 
 // Desenho do volante: todas as dezenas da loteria, com as do jogo pintadas.
-const Cartela: React.FC<CartelaProps> = ({ type, marcadas, titulo, fixas = [], acertos = [], onToggle, cheia, trevos, mes, contagem }) => {
+const Cartela: React.FC<CartelaProps> = ({ type, marcadas, titulo, fixas = [], acertos = [], onToggle, cheia, trevos, mes, contagem, dezenas }) => {
   const cfg = LOTTERY_CONFIGS[type];
   const pintada = `${cfg.color} border-transparent ${type === 'TIMEMANIA' ? 'text-slate-900' : 'text-white'}`;
   const colunas = cfg.rangeMax === 25 ? 'grid-cols-5' : 'grid-cols-10';
@@ -34,7 +36,7 @@ const Cartela: React.FC<CartelaProps> = ({ type, marcadas, titulo, fixas = [], a
         <span>{titulo ?? `${marcadas.length} dezenas`}</span>
       </div>
       <div className={`grid ${colunas} gap-1 p-2`}>
-        {Array.from({ length: cfg.rangeMax }, (_, i) => i + 1).map((n) => {
+        {(dezenas ?? Array.from({ length: cfg.rangeMax }, (_, i) => i + 1)).map((n) => {
           const marcada = marcadas.includes(n);
           const cor = acertos.includes(n) && marcada
             ? 'bg-amber-300 border-amber-500 text-slate-900'

@@ -3,6 +3,7 @@ import { Info, TrendingUp, TrendingDown, Ban, Loader2 } from 'lucide-react';
 import { Estatisticas, SorteioEspecial, atualizarEstatisticas, contar, estatisticasSalvas } from '../lib/estatisticas';
 import { Game } from '../types';
 import AnaliseTrancada from './AnaliseTrancada';
+import { Escolha, FILTROS, Filtro, ORDENS, Ordem, ordenarDezenas } from './OrdemDezenas';
 
 type Aba = 'normais' | 'virada' | 'especiais';
 const ABAS: { id: Aba; nome: string }[] = [
@@ -66,46 +67,10 @@ const Sorteios: React.FC<{ lista: SorteioEspecial[] }> = ({ lista }) => (
   </ul>
 );
 
-type Filtro = 'todas' | 'pares' | 'impares';
-type Ordem = 'numero' | 'mais' | 'menos';
-const FILTROS: { id: Filtro; nome: string }[] = [
-  { id: 'todas', nome: 'Todas' },
-  { id: 'pares', nome: 'Pares' },
-  { id: 'impares', nome: 'Ímpares' },
-];
-const ORDENS: { id: Ordem; nome: string }[] = [
-  { id: 'numero', nome: 'Número' },
-  { id: 'mais', nome: 'Saíram mais' },
-  { id: 'menos', nome: 'Saíram menos' },
-];
-
-const Escolha: React.FC<{ titulo: string; opcoes: { id: string; nome: string }[]; valor: string; mudar: (id: any) => void }> = ({ titulo, opcoes, valor, mudar }) => (
-  <div role="group" aria-label={titulo}>
-    <p className="text-xs font-bold text-slate-500 mb-1">{titulo}</p>
-    <div className="flex gap-1 bg-slate-100 p-1 rounded-xl">
-      {opcoes.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          onClick={() => mudar(o.id)}
-          aria-pressed={valor === o.id}
-          className={`flex-auto px-1 py-2 min-[350px]:whitespace-nowrap rounded-lg text-xs font-bold transition-all ${valor === o.id ? 'bg-emerald-600 text-white shadow' : 'text-slate-600 hover:bg-slate-200'}`}
-        >
-          {o.nome}
-        </button>
-      ))}
-    </div>
-  </div>
-);
-
 export const TodasDezenas: React.FC<{ contagem: number[] }> = ({ contagem }) => {
   const [filtro, setFiltro] = useState<Filtro>('todas');
   const [ordem, setOrdem] = useState<Ordem>('numero');
-  // Empate na quantidade: a dezena menor vem primeiro
-  const lista = contagem
-    .map((q, i) => ({ n: i + 1, q }))
-    .filter(({ n }) => filtro === 'todas' || (n % 2 === 0) === (filtro === 'pares'))
-    .sort((a, b) => (ordem === 'mais' ? b.q - a.q : ordem === 'menos' ? a.q - b.q : 0) || a.n - b.n);
+  const lista = ordenarDezenas(contagem, filtro, ordem);
   return (
     <details className="border border-slate-200 rounded-2xl p-4">
       <summary className="font-black text-slate-800 cursor-pointer">Ver as {contagem.length} dezenas</summary>

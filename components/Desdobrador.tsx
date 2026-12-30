@@ -8,6 +8,7 @@ import { Base, Melhor, melhoresJogos } from '../lib/melhores';
 import Cartela from './Cartela';
 import ExtraPicker from './ExtraPicker';
 import ShareButton from './ShareButton';
+import { Escolha, FILTROS, Filtro, ORDENS, Ordem, ordenarDezenas } from './OrdemDezenas';
 import { FormSenha, SenhaAnalise } from './SenhaAnalise';
 
 const MAX_DEZENAS = 20; // no modo "todos os jogos"
@@ -47,11 +48,15 @@ const Desdobrador: React.FC<Props> = ({ config, type, onSave, vagas, estatistica
   const [quantos, setQuantos] = useState('10');
   const [base, setBase] = useState<Base>(type === 'MEGA_SENA' && !senha ? 'virada' : 'normal'); // só a Mega-Sena tem as duas
   const [verContagem, setVerContagem] = useState(false);
+  const [filtro, setFiltro] = useState<Filtro>('todas');
+  const [ordem, setOrdem] = useState<Ordem>('numero');
   const [pedindoSenha, setPedindoSenha] = useState(''); // em qual dos dois lugares a pessoa tocou
   const viradaTrancada = !!senha && !senha.faixas;
   const [melhores, setMelhores] = useState<Melhor[] | null>(null); // null = mostrando todos
 
   const contagem = useMemo(() => estatisticas?.map((d) => (base === 'virada' ? d.virada : d.normais)), [estatisticas, base]);
+  const noVolante = useMemo(() => (contagem && verContagem ? ordenarDezenas(contagem, filtro, ordem).map((d) => d.n) : undefined), [contagem, verContagem, filtro, ordem]);
+  const escondidas = noVolante ? dezenas.filter((n) => !noVolante.includes(n)) : [];
   const nomeBase = type === 'MEGA_SENA' ? BASES.find((b) => b.id === base)!.nome : config.name;
   const artigo = type === 'DIA_DE_SORTE' ? 'o' : 'a';
   const daBase = `d${artigo} ${nomeBase}`;
@@ -138,10 +143,17 @@ const Desdobrador: React.FC<Props> = ({ config, type, onSave, vagas, estatistica
                 <input type="checkbox" checked={verContagem} onChange={(e) => setVerContagem(e.target.checked)} className="w-5 h-5 flex-shrink-0 accent-emerald-600" />
                 Mostrar quantas vezes cada dezena saiu
               </label>
-              {verContagem && escolhaBase('Mostrar as estatísticas da')}
+              {verContagem && (
+                <div className="space-y-3">
+                  {escolhaBase('Mostrar as estatísticas da')}
+                  <Escolha titulo="Quais dezenas" opcoes={FILTROS} valor={filtro} mudar={setFiltro} />
+                  <Escolha titulo="Ordem" opcoes={ORDENS} valor={ordem} mudar={setOrdem} />
+                </div>
+              )}
             </div>
           )}
-          <Cartela type={type} marcadas={dezenas} onToggle={tocar} cheia={dezenas.length >= limite} titulo={`${dezenas.length} marcadas`} contagem={verContagem ? contagem : undefined} />
+          <Cartela type={type} marcadas={dezenas} onToggle={tocar} cheia={dezenas.length >= limite} titulo={`${dezenas.length} marcadas`} contagem={verContagem ? contagem : undefined} dezenas={noVolante} />
+          {escondidas.length > 0 && <p className="mt-2 text-xs font-bold text-slate-700">Também {escondidas.length === 1 ? 'está marcada' : 'estão marcadas'}, fora desta lista: {escondidas.map(dois).join(', ')}.</p>}
           {contagem && verContagem && <p className="mt-2 text-xs text-slate-600">O número pequeno é quantas vezes a dezena já saiu nos sorteios {daBase}.</p>}
           {dezenas.length > 0 && <button type="button" onClick={() => { setDezenas([]); recomecar(); }} className="mt-2 py-2 text-sm font-bold text-red-700">Limpar dezenas</button>}
           <div className="mt-3"><ExtraPicker type={type} valor={escolha} mudar={(e) => { setEscolha(e); recomecar(); }} /></div>
