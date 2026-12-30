@@ -87,7 +87,7 @@ const Escolha: React.FC<{ titulo: string; opcoes: { id: string; nome: string }[]
           type="button"
           onClick={() => mudar(o.id)}
           aria-pressed={valor === o.id}
-          className={`flex-auto px-1 py-2 whitespace-nowrap rounded-lg text-xs font-bold transition-all ${valor === o.id ? 'bg-emerald-600 text-white shadow' : 'text-slate-600 hover:bg-slate-200'}`}
+          className={`flex-auto px-1 py-2 min-[350px]:whitespace-nowrap rounded-lg text-xs font-bold transition-all ${valor === o.id ? 'bg-emerald-600 text-white shadow' : 'text-slate-600 hover:bg-slate-200'}`}
         >
           {o.nome}
         </button>
