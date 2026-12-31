@@ -4,7 +4,7 @@ import { Game, LotteryConfig, LotteryType } from '../types';
 import { combinacoes, jogoNumero, separar } from '../lib/desdobrar';
 import { Extra, completarExtra, textoExtra, vezesDosTrevos } from '../lib/extras';
 import { Dezena } from '../lib/montador';
-import { Base, Melhor, melhoresJogos } from '../lib/melhores';
+import { Base, Melhor, maiorRepeticao, mascara, melhoresJogos } from '../lib/melhores';
 import Cartela from './Cartela';
 import ExtraPicker from './ExtraPicker';
 import ShareButton from './ShareButton';
@@ -18,6 +18,12 @@ const dois = (n: number) => String(n).padStart(2, '0');
 const reais = (v: number) => `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
 const num = (v: number) => v.toLocaleString('pt-BR');
 type Modo = 'todos' | 'separados';
+// em quantos jogos podem aparecer as mesmas dezenas, menos uma
+const LIMITES: { id: number; nome: string }[] = [
+  { id: 0, nome: 'Tanto faz' },
+  { id: 2, nome: 'Até 2 jogos' },
+  { id: 1, nome: 'Só 1 jogo' },
+];
 const BASES: { id: Base; nome: string }[] = [
   { id: 'virada', nome: 'Mega da Virada' },
   { id: 'normal', nome: 'Mega-Sena normal' },
@@ -46,6 +52,8 @@ const Desdobrador: React.FC<Props> = ({ config, type, onSave, vagas, estatistica
   const [salvos, setSalvos] = useState<Set<number>>(new Set());
 
   const [quantos, setQuantos] = useState('10');
+  const [pedidos, setPedidos] = useState(0); // quantos melhores a pessoa pediu: com limite, podem caber menos
+  const [limiteIguais, setLimiteIguais] = useState(0);
   const [base, setBase] = useState<Base>(type === 'MEGA_SENA' && !senha ? 'virada' : 'normal'); // só a Mega-Sena tem as duas
   const [verContagem, setVerContagem] = useState(false);
   const [filtro, setFiltro] = useState<Filtro>('todas');
@@ -77,9 +85,13 @@ const Desdobrador: React.FC<Props> = ({ config, type, onSave, vagas, estatistica
   const recomecar = () => { setMostrar(0); setSalvos(new Set()); setMelhores(null); };
   const nQuantos = Number(quantos);
   const quantosOk = nQuantos >= 1 && nQuantos < total && nQuantos <= MAX_MELHORES;
-  const escolherMelhores = (b = base, q = nQuantos) => { setMelhores(melhoresJogos(dezenas, tamanho, q, estatisticas!, b)); setSalvos(new Set()); setMostrar(POR_VEZ); };
+  const escolherMelhores = (b = base, q = nQuantos, l = limiteIguais) => { setPedidos(q); setMelhores(melhoresJogos(dezenas, tamanho, q, estatisticas!, b, l)); setSalvos(new Set()); setMostrar(POR_VEZ); };
   // trocar a estatística com os melhores na tela já escolhe de novo, na mesma quantidade
-  const mudarBase = (b: Base) => { setPedindoSenha(''); setBase(b); if (melhores && b !== base) escolherMelhores(b, melhores.length); };
+  const mudarBase = (b: Base) => { setPedindoSenha(''); setBase(b); if (melhores && b !== base) escolherMelhores(b, pedidos); };
+  const mudarLimite = (l: number) => { setLimiteIguais(l); if (melhores && l !== limiteIguais) escolherMelhores(base, pedidos, l); };
+  const iguais = tamanho - 1;
+  const grupo = iguais === 5 ? 'a mesma quina' : iguais === 4 ? 'a mesma quadra' : `as mesmas ${iguais} dezenas`;
+  const repeticao = useMemo(() => (melhores ? maiorRepeticao(melhores.map((m) => mascara(dezenas, jogoNumero(dezenas, tamanho, m.indice)))) : 0), [melhores]);
   useEffect(() => { if (pedindoSenha && !viradaTrancada) mudarBase('virada'); }, [viradaTrancada]); // acertou a senha: já troca
   const verTodos = () => { setMelhores(null); setSalvos(new Set()); setMostrar(POR_VEZ); };
   const foraDosMelhores = melhores ? dezenas.filter((n) => !melhores.some((_, i) => jogo(i).includes(n))) : [];
@@ -208,6 +220,19 @@ const Desdobrador: React.FC<Props> = ({ config, type, onSave, vagas, estatistica
               <h3 className="flex items-center gap-2 font-black text-slate-800"><Trophy size={18} className="flex-shrink-0 text-emerald-700" /> Quer gastar menos? Escolha só os melhores</h3>
               <p className="mt-1 text-sm text-slate-700">Fazer os {num(total)} jogos custa {reais(total * preco)}. Diga quantos quer fazer, e o simulador escolhe pelas estatísticas {daBase}.</p>
               {escolhaBase('Escolher pelas estatísticas da')}
+              <div role="group" aria-label="Jogos parecidos" className="mt-3">
+                <p className="mb-1 text-sm font-bold text-slate-700">Quantos jogos podem ter {grupo}?</p>
+                <div className="flex gap-1 bg-slate-100 border border-slate-200 p-1 rounded-xl">
+                  {LIMITES.map((l) => (
+                    <button key={l.id} type="button" aria-pressed={limiteIguais === l.id} onClick={() => mudarLimite(l.id)} className={`flex-1 px-2 py-2.5 rounded-lg text-xs sm:text-sm font-bold ${limiteIguais === l.id ? 'bg-emerald-700 text-white' : 'text-slate-700 hover:bg-slate-200'}`}>{l.nome}</button>
+                  ))}
+                </div>
+                <p className="mt-1 text-xs text-slate-600">
+                  {limiteIguais === 0 ? `Os jogos podem ficar muito parecidos, com ${iguais} dezenas iguais em vários deles.`
+                    : limiteIguais === 2 ? `As mesmas ${iguais} dezenas aparecem juntas em no máximo 2 jogos.`
+                    : `Dois jogos nunca têm ${iguais} dezenas iguais. São os mais diferentes entre si.`}
+                </p>
+              </div>
               <form onSubmit={(e) => { e.preventDefault(); if (quantosOk) escolherMelhores(); }} className="mt-3 flex flex-col sm:flex-row sm:items-end gap-2">
                 <label className="text-sm font-bold text-slate-700">Quantos jogos?
                   <input inputMode="numeric" autoComplete="off" maxLength={3} value={quantos} onChange={(e) => setQuantos(e.target.value.replace(/\D/g, ''))} className="mt-1 block w-full sm:w-28 bg-white border border-slate-300 rounded-xl px-3 py-2.5 font-bold text-slate-800" />
@@ -220,6 +245,10 @@ const Desdobrador: React.FC<Props> = ({ config, type, onSave, vagas, estatistica
               {melhores && (
                 <div className="mt-3 text-sm text-slate-700" aria-live="polite">
                   <p>Escolhidos pelas estatísticas {daBase}. Valor {qtd === 1 ? 'do jogo' : `dos ${num(qtd)} jogos`}: <strong>{reais(qtd * preco)}</strong>. {foraDosMelhores.length === 0 ? 'Todas as suas dezenas aparecem em pelo menos um jogo.' : `Ficaram de fora: ${foraDosMelhores.map(dois).join(', ')}.`}</p>
+                  {melhores.length < pedidos && (
+                    <p className="mt-2 p-3 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 font-bold">Você pediu {pedidos} jogos, mas com esse limite o simulador encontrou {qtd}. Para ter mais, marque mais dezenas ou aceite mais jogos parecidos.</p>
+                  )}
+                  {qtd > 1 && <p className="mt-1">{repeticao > 1 ? `Nesta lista, ${grupo} aparece${iguais === 5 || iguais === 4 ? '' : 'm'} em até ${repeticao} jogos.` : `Nesta lista, nenhum jogo repete ${iguais} dezenas de outro.`}</p>}
                   <button type="button" onClick={verTodos} className="py-2 font-bold text-emerald-800 underline">Ver todos os {num(total)} jogos de novo</button>
                 </div>
               )}
