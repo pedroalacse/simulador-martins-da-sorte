@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { LotteryConfig, Game, LotteryType } from '../types';
-import { completarExtra } from '../lib/extras';
-import { Combinacao, combinar, montar, sortear, umTamanho } from '../lib/orcamento';
-import { Calculator, Check, ChevronRight, Coins, Info, Minus, Plus } from 'lucide-react';
+import { Combinacao, combinar, montar, umTamanho } from '../lib/orcamento';
+import MontarOrcamento from './MontarOrcamento';
+import { Calculator, ChevronRight, Coins, Info, Minus, Plus } from 'lucide-react';
 
 interface BudgetPlannerProps {
   config: LotteryConfig;
@@ -28,7 +28,7 @@ const Gerar: React.FC<{ c: Combinacao; onGerar: (c: Combinacao) => void }> = ({ 
     ? <p className="mt-4 text-xs text-slate-600">São mais de {LIMITE} jogos, e o Histórico guarda até {LIMITE}. Por isso, esta opção é só para consulta.</p>
     : (
       <button type="button" disabled={c.jogos === 0} onClick={() => onGerar(c)} className="mt-4 w-full flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-600 disabled:opacity-40 text-white py-3 rounded-xl font-black text-sm">
-        {c.jogos <= 1 ? 'Gerar este jogo' : `Gerar estes ${c.jogos} jogos`} <ChevronRight size={16} />
+        {c.jogos <= 1 ? 'Montar este jogo' : `Montar estes ${c.jogos} jogos`} <ChevronRight size={16} />
       </button>
     )
 );
@@ -94,7 +94,6 @@ const BudgetPlanner: React.FC<BudgetPlannerProps> = ({ config, onSave, type, vag
   const [texto, setTexto] = useState('');
   const [modo, setModo] = useState<Modo>('misturar');
   const [mostrar, setMostrar] = useState(POR_VEZ);
-  const [aviso, setAviso] = useState('');
   const valor = Math.max(0, Number(texto) || 0);
   const minimo = config.prices[0]!.price;
   const variosTamanhos = config.prices.length > 1;
@@ -105,22 +104,12 @@ const BudgetPlanner: React.FC<BudgetPlannerProps> = ({ config, onSave, type, vag
     [valor, config, visto],
   );
 
-  const gerar = (c: Combinacao) => {
-    const saem = c.jogos - vagas;
-    if (saem > 0 && !window.confirm(`O Histórico guarda até ${LIMITE} jogos. Para caber, ${saem === 1 ? 'o jogo mais antigo vai sair' : `os ${saem} jogos mais antigos vão sair`}. Continuar?`)) return;
-    onSave(sortear(c, config.rangeMax).map((j) => ({
-      id: Math.random().toString(36).slice(2, 11).toUpperCase(),
-      lotteryType: type,
-      numbers: j.numbers,
-      numDezenas: j.numbers.length,
-      timestamp: Date.now(),
-      cost: j.price,
-      ...completarExtra(type),
-    })));
-    setAviso(`${c.jogos === 1 ? '1 jogo foi para' : `${c.jogos} jogos foram para`} o seu Histórico.`);
-  };
+  // vale só para o valor e a loteria em que foi escolhida
+  const [escolhida, setEscolhida] = useState<{ c: Combinacao; valor: number; type: LotteryType } | null>(null);
+  const montando = escolhida && escolhida.valor === valor && escolhida.type === type ? escolhida.c : null;
+  const gerar = (c: Combinacao) => setEscolhida({ c, valor, type });
 
-  const trocar = (m: Modo) => { setModo(m); setMostrar(POR_VEZ); setAviso(''); };
+  const trocar = (m: Modo) => { setModo(m); setMostrar(POR_VEZ); };
 
   return (
     <div className="bg-white p-4 sm:p-8 rounded-3xl shadow-sm border border-slate-200">
@@ -137,7 +126,7 @@ const BudgetPlanner: React.FC<BudgetPlannerProps> = ({ config, onSave, type, vag
               R$
               <input
                 type="number" inputMode="decimal" min="0" step="0.01" placeholder="0,00" value={texto}
-                onChange={(e) => { setTexto(e.target.value); setMostrar(POR_VEZ); setAviso(''); }}
+                onChange={(e) => { setTexto(e.target.value); setMostrar(POR_VEZ); }}
                 className="ml-1 w-full min-w-0 bg-transparent outline-none placeholder:text-emerald-300"
               />
             </span>
@@ -156,6 +145,8 @@ const BudgetPlanner: React.FC<BudgetPlannerProps> = ({ config, onSave, type, vag
           <p className="text-slate-700 font-black">Falta um pouco</p>
           <p className="text-sm text-slate-600 mt-1">O jogo mais barato {type === 'DIA_DE_SORTE' ? 'do' : 'da'} {config.name} custa {reais(minimo)}.</p>
         </div>
+      ) : montando ? (
+        <MontarOrcamento c={montando} config={config} type={type} vagas={vagas} onSave={onSave} onVoltar={() => setEscolhida(null)} />
       ) : (
         <>
           {variosTamanhos && (
@@ -165,9 +156,6 @@ const BudgetPlanner: React.FC<BudgetPlannerProps> = ({ config, onSave, type, vag
               ))}
             </div>
           )}
-          <div role="status">
-            {aviso && <p className="mb-4 flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl px-3 py-2 text-sm font-bold"><Check size={16} className="flex-shrink-0" /> {aviso}</p>}
-          </div>
           {visto === 'meu' ? (
             <DoMeuJeito key={`${type}-${valor}`} valor={valor} config={config} onGerar={gerar} />
           ) : (

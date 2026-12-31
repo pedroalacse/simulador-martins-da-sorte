@@ -1,5 +1,6 @@
 // Orçamento: de quantos jeitos dá para dividir um valor em jogos de vários tamanhos.
 import { PriceTableEntry } from '../types';
+import { combinacoes, jogoNumero } from './desdobrar';
 
 export interface Parte { numbers: number; price: number; quantos: number }
 export interface Combinacao {
@@ -67,3 +68,61 @@ export function sortear(c: Combinacao, max: number): { numbers: number[]; price:
   });
   return jogos;
 }
+
+/** Quantas dezenas a pessoa precisa marcar para caberem todos os jogos, sem nenhum igual */
+export function minimoDezenas(c: Combinacao, max: number): number {
+  let n = Math.max(0, ...c.partes.map((p) => p.numbers));
+  while (n < max && c.partes.some((p) => combinacoes(n, p.numbers) < p.quantos)) n++;
+  return n;
+}
+
+const CANDIDATOS = 200;
+
+/** Monta os jogos só com as dezenas marcadas. Entre vários sorteados, fica sempre o menos parecido com os que já entraram. */
+export function montarCom(c: Combinacao, dezenas: number[]): { numbers: number[]; price: number }[] {
+  const jogos: { numbers: number[]; price: number }[] = [];
+  const prontos: Set<number>[] = [];
+  const vistos = new Set<string>();
+  const usos = new Map<number, number>();
+  const embaralhar = <T,>(l: T[], q: number): T[] => {
+    for (let i = 0; i < q; i++) {
+      const j = i + Math.floor(Math.random() * (l.length - i));
+      [l[i], l[j]] = [l[j]!, l[i]!];
+    }
+    return l.slice(0, q);
+  };
+  c.partes.forEach((p) => {
+    const total = combinacoes(dezenas.length, p.numbers);
+    const todos = total <= 3000 ? Array.from({ length: total }, (_, i) => jogoNumero(dezenas, p.numbers, i)) : null;
+    for (let feitos = 0; feitos < p.quantos; feitos++) {
+      const livres = todos?.filter((j) => !vistos.has(j.join()));
+      const candidatos = livres
+        ? embaralhar(livres, Math.min(CANDIDATOS, livres.length))
+        : Array.from({ length: CANDIDATOS }, () => embaralhar([...dezenas], p.numbers).sort((a, b) => a - b)).filter((j) => !vistos.has(j.join()));
+      let melhor: number[] | undefined;
+      let menor = Infinity;
+      for (const j of candidatos) {
+        let nota = 0;
+        for (const n of j) { const u = usos.get(n) ?? 0; nota += u ? u * 0.01 : -3; }
+        for (const pronto of prontos) {
+          let iguais = 0;
+          for (const n of j) if (pronto.has(n)) iguais++;
+          const faltam = j.length - iguais; // o jogo novo nunca é maior que os prontos
+          if (faltam < 3) nota += [1000, 30, 1][faltam]!;
+          if (nota >= menor) break;
+        }
+        if (nota < menor) { menor = nota; melhor = j; }
+      }
+      if (!melhor) return;
+      vistos.add(melhor.join());
+      prontos.push(new Set(melhor));
+      melhor.forEach((n) => usos.set(n, (usos.get(n) ?? 0) + 1));
+      jogos.push({ numbers: melhor, price: p.price });
+    }
+  });
+  return jogos;
+}
+
+/** Jogos menores que ficaram inteiros dentro de um maior: não acrescentam chance de prêmio principal */
+export const dentroDeOutro = (jogos: { numbers: number[] }[]): number =>
+  jogos.filter((a) => jogos.some((b) => b.numbers.length > a.numbers.length && a.numbers.every((n) => b.numbers.includes(n)))).length;
