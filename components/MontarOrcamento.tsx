@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, Save, Shuffle } from 'lucide-react';
+import { Check, Save, Shuffle, X } from 'lucide-react';
 import { Game, LotteryConfig, LotteryType } from '../types';
 import { completarExtra } from '../lib/extras';
 import { Combinacao, dentroDeOutro, minimoDezenas, montarCom, sortear } from '../lib/orcamento';
@@ -19,13 +19,15 @@ interface Props {
   type: LotteryType;
   vagas: number;
   onSave: (games: Game[]) => void;
-  onVoltar: () => void;
+  onFechar: () => void;
+  /** ficam guardadas fora daqui, para não sumirem quando a pessoa troca de opção */
+  dezenas: number[];
+  setDezenas: (l: number[]) => void;
 }
 
 /** Depois de escolher como dividir o valor: a pessoa marca as dezenas (ou deixa o app escolher), vê os jogos e salva */
-const MontarOrcamento: React.FC<Props> = ({ c, config, type, vagas, onSave, onVoltar }) => {
+const MontarOrcamento: React.FC<Props> = ({ c, config, type, vagas, onSave, onFechar, dezenas, setDezenas }) => {
   const [minhas, setMinhas] = useState(true);
-  const [dezenas, setDezenas] = useState<number[]>([]);
   const [prontos, setProntos] = useState<Game[]>([]);
   const [salvo, setSalvo] = useState(false);
   const [mostrar, setMostrar] = useState(POR_VEZ);
@@ -38,7 +40,7 @@ const MontarOrcamento: React.FC<Props> = ({ c, config, type, vagas, onSave, onVo
   const faltam = Math.max(0, minimo - dezenas.length);
   const limpar = () => { setProntos([]); setSalvo(false); };
   const tocar = (n: number) => {
-    setDezenas((d) => (d.includes(n) ? d.filter((x) => x !== n) : [...d, n].sort((a, b) => a - b)));
+    setDezenas(dezenas.includes(n) ? dezenas.filter((x) => x !== n) : [...dezenas, n].sort((a, b) => a - b));
     limpar();
   };
   const criar = () => {
@@ -60,12 +62,14 @@ const MontarOrcamento: React.FC<Props> = ({ c, config, type, vagas, onSave, onVo
   const fora = minhas ? dezenas.filter((n) => !prontos.some((j) => j.numbers.includes(n))) : [];
 
   return (
-    <div ref={topo} className="scroll-mt-40">
-      <button type="button" onClick={onVoltar} className="flex items-center gap-2 py-2 text-sm font-bold text-emerald-800"><ArrowLeft size={16} /> Voltar às opções</button>
-      <div className="mt-2 bg-emerald-50 border border-emerald-600 rounded-xl p-4">
+    <div ref={topo} className="scroll-mt-44 border-2 border-emerald-600 rounded-2xl p-3 sm:p-5">
+      <div className="flex items-start justify-between gap-2">
+        <div>
         <p className="text-sm text-slate-700">Você escolheu</p>
         <p className="text-lg font-black text-slate-800">{c.partes.map((p) => `${jogos(p.quantos)} com ${p.numbers} dezenas`).join(' + ')}</p>
         <p className="text-sm text-slate-700">Valor: <strong>{reais(c.custo)}</strong></p>
+        </div>
+        <button type="button" onClick={onFechar} className="flex-shrink-0 flex items-center gap-1 py-2 text-sm font-bold text-emerald-800"><X size={16} /> Fechar</button>
       </div>
 
       <div role="group" aria-label="Quem escolhe as dezenas" className="mt-4 flex gap-1 bg-slate-100 p-1 rounded-xl max-w-lg">

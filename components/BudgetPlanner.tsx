@@ -33,8 +33,8 @@ const Gerar: React.FC<{ c: Combinacao; onGerar: (c: Combinacao) => void }> = ({ 
     )
 );
 
-const Cartao: React.FC<{ c: Combinacao; onGerar: (c: Combinacao) => void }> = ({ c, onGerar }) => (
-  <li className="flex flex-col justify-between bg-slate-50 border border-slate-200 rounded-2xl p-4">
+const Cartao: React.FC<{ c: Combinacao; onGerar: (c: Combinacao) => void; ativo: boolean }> = ({ c, onGerar, ativo }) => (
+  <li className={`flex flex-col justify-between border rounded-2xl p-4 ${ativo ? 'bg-emerald-50 border-emerald-600' : 'bg-slate-50 border-slate-200'}`}>
     <div>
       <ul className="space-y-2">
         {c.partes.map((p) => (
@@ -88,6 +88,8 @@ const DoMeuJeito: React.FC<{ valor: number; config: LotteryConfig; onGerar: (c: 
   );
 };
 
+const chave = (c: Combinacao) => c.partes.map((p) => `${p.quantos}x${p.numbers}`).join();
+
 type Modo = 'misturar' | 'um' | 'meu';
 
 const BudgetPlanner: React.FC<BudgetPlannerProps> = ({ config, onSave, type, vagas }) => {
@@ -104,12 +106,19 @@ const BudgetPlanner: React.FC<BudgetPlannerProps> = ({ config, onSave, type, vag
     [valor, config, visto],
   );
 
-  // vale só para o valor e a loteria em que foi escolhida
+  // a escolhida vale só para o valor e a loteria daquele momento; as dezenas marcadas, só para a loteria
+  const [marcadas, setMarcadas] = useState<{ type: LotteryType; l: number[] }>({ type, l: [] });
   const [escolhida, setEscolhida] = useState<{ c: Combinacao; valor: number; type: LotteryType } | null>(null);
   const montando = escolhida && escolhida.valor === valor && escolhida.type === type ? escolhida.c : null;
   const gerar = (c: Combinacao) => setEscolhida({ c, valor, type });
+  const volante = montando && (
+    <MontarOrcamento
+      key={chave(montando)} c={montando} config={config} type={type} vagas={vagas} onSave={onSave} onFechar={() => setEscolhida(null)}
+      dezenas={marcadas.type === type ? marcadas.l : []} setDezenas={(l) => setMarcadas({ type, l })}
+    />
+  );
 
-  const trocar = (m: Modo) => { setModo(m); setMostrar(POR_VEZ); };
+  const trocar = (m: Modo) => { setModo(m); setEscolhida(null); setMostrar(POR_VEZ); };
 
   return (
     <div className="bg-white p-4 sm:p-8 rounded-3xl shadow-sm border border-slate-200">
@@ -145,8 +154,6 @@ const BudgetPlanner: React.FC<BudgetPlannerProps> = ({ config, onSave, type, vag
           <p className="text-slate-700 font-black">Falta um pouco</p>
           <p className="text-sm text-slate-600 mt-1">O jogo mais barato {type === 'DIA_DE_SORTE' ? 'do' : 'da'} {config.name} custa {reais(minimo)}.</p>
         </div>
-      ) : montando ? (
-        <MontarOrcamento c={montando} config={config} type={type} vagas={vagas} onSave={onSave} onVoltar={() => setEscolhida(null)} />
       ) : (
         <>
           {variosTamanhos && (
@@ -157,11 +164,22 @@ const BudgetPlanner: React.FC<BudgetPlannerProps> = ({ config, onSave, type, vag
             </div>
           )}
           {visto === 'meu' ? (
-            <DoMeuJeito key={`${type}-${valor}`} valor={valor} config={config} onGerar={gerar} />
+            <>
+              <DoMeuJeito key={`${type}-${valor}`} valor={valor} config={config} onGerar={gerar} />
+              {volante && <div className="mt-4">{volante}</div>}
+            </>
           ) : (
             <>
-              <ul className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {lista.slice(0, mostrar).map((c) => <Cartao key={c.partes.map((p) => `${p.quantos}x${p.numbers}`).join()} c={c} onGerar={gerar} />)}
+              <ul className="grid grid-flow-row-dense md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {lista.slice(0, mostrar).map((c) => {
+                  const ativo = !!montando && chave(montando) === chave(c);
+                  return (
+                    <React.Fragment key={chave(c)}>
+                      <Cartao c={c} onGerar={gerar} ativo={ativo} />
+                      {ativo && <li className="col-span-full min-w-0">{volante}</li>}
+                    </React.Fragment>
+                  );
+                })}
               </ul>
               {lista.length > mostrar && (
                 <button type="button" onClick={() => setMostrar((m) => m + POR_VEZ)} className="mt-4 w-full sm:w-auto px-5 py-3 rounded-xl border border-slate-300 text-sm font-black text-slate-700 hover:bg-slate-50">Ver mais opções</button>
