@@ -78,8 +78,11 @@ export function minimoDezenas(c: Combinacao, max: number): number {
 
 const CANDIDATOS = 200;
 
-/** Monta os jogos só com as dezenas marcadas. Entre vários sorteados, fica sempre o menos parecido com os que já entraram. */
-export function montarCom(c: Combinacao, dezenas: number[]): { numbers: number[]; price: number }[] {
+/**
+ * Monta os jogos só com as dezenas marcadas. Entre vários sorteados, fica sempre o menos parecido com os que já entraram.
+ * Com `notas` (0 a 100, pelas estatísticas), prefere os de nota maior, mas sem trocar isso por jogos quase iguais.
+ */
+export function montarCom(c: Combinacao, dezenas: number[], notas?: (tamanho: number) => (jogo: number[]) => number): { numbers: number[]; price: number }[] {
   const jogos: { numbers: number[]; price: number }[] = [];
   const prontos: Set<number>[] = [];
   const vistos = new Set<string>();
@@ -92,6 +95,7 @@ export function montarCom(c: Combinacao, dezenas: number[]): { numbers: number[]
     return l.slice(0, q);
   };
   c.partes.forEach((p) => {
+    const daNota = notas?.(p.numbers);
     const total = combinacoes(dezenas.length, p.numbers);
     const todos = total <= 3000 ? Array.from({ length: total }, (_, i) => jogoNumero(dezenas, p.numbers, i)) : null;
     for (let feitos = 0; feitos < p.quantos; feitos++) {
@@ -102,7 +106,7 @@ export function montarCom(c: Combinacao, dezenas: number[]): { numbers: number[]
       let melhor: number[] | undefined;
       let menor = Infinity;
       for (const j of candidatos) {
-        let nota = 0;
+        let nota = daNota ? -daNota(j) / 2 : 0; // aqui, quanto menor, melhor
         for (const n of j) { const u = usos.get(n) ?? 0; nota += u ? u * 0.01 : -3; }
         for (const pronto of prontos) {
           let iguais = 0;

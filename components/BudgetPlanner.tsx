@@ -1,7 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { LotteryConfig, Game, LotteryType } from '../types';
 import { Combinacao, combinar, montar, umTamanho } from '../lib/orcamento';
-import MontarOrcamento from './MontarOrcamento';
+import MontarOrcamento, { BaseEscolhida } from './MontarOrcamento';
+import { useSenhaAnalise } from './SenhaAnalise';
+import { atualizarEstatisticas, estatisticasSalvas } from '../lib/estatisticas';
+import { atualizarResumo, resumoSalvo } from '../lib/estatisticasLoterias';
+import { Dezena, tabela } from '../lib/montador';
+import { tabelaSimples } from '../lib/melhores';
 import { Calculator, ChevronRight, Coins, Info, Minus, Plus } from 'lucide-react';
 
 interface BudgetPlannerProps {
@@ -110,11 +115,32 @@ const BudgetPlanner: React.FC<BudgetPlannerProps> = ({ config, onSave, type, vag
   const [marcadas, setMarcadas] = useState<{ type: LotteryType; l: number[] }>({ type, l: [] });
   const [escolhida, setEscolhida] = useState<{ c: Combinacao; valor: number; type: LotteryType } | null>(null);
   const montando = escolhida && escolhida.valor === valor && escolhida.type === type ? escolhida.c : null;
-  const gerar = (c: Combinacao) => setEscolhida({ c, valor, type });
+  const gerar = (c: Combinacao) => { setEscolhida({ c, valor, type }); setAbriu(true); };
+
+  // estatísticas para montar os jogos: só carregam depois que a pessoa abre um volante
+  const [abriu, setAbriu] = useState(false);
+  const [base, setBase] = useState<BaseEscolhida>('normal');
+  const senha = useSenhaAnalise(abriu && type === 'MEGA_SENA'); // as da Virada só abrem com senha
+  const guardadas = useMemo<Dezena[]>(() => {
+    if (type !== 'MEGA_SENA') return tabelaSimples(resumoSalvo(type).contagem);
+    const e = estatisticasSalvas();
+    return tabela(e.virada, e.normais);
+  }, [type]);
+  const [novas, setNovas] = useState<{ type: LotteryType; t: Dezena[] } | null>(null);
+  useEffect(() => {
+    if (!abriu) return;
+    let ativo = true;
+    const busca = type === 'MEGA_SENA'
+      ? atualizarEstatisticas().then((e) => tabela(e.virada, e.normais))
+      : atualizarResumo(type).then((r) => tabelaSimples(r.contagem));
+    busca.then((t) => { if (ativo) setNovas({ type, t }); }).catch(() => { /* fica com as guardadas */ });
+    return () => { ativo = false; };
+  }, [abriu, type]);
   const volante = montando && (
     <MontarOrcamento
       key={chave(montando)} c={montando} config={config} type={type} vagas={vagas} onSave={onSave} onFechar={() => setEscolhida(null)}
       dezenas={marcadas.type === type ? marcadas.l : []} setDezenas={(l) => setMarcadas({ type, l })}
+      estatisticas={novas?.type === type ? novas.t : guardadas} base={base} setBase={setBase} senha={senha}
     />
   );
 

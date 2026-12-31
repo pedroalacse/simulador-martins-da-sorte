@@ -118,10 +118,7 @@ export function limitarRepetidos(jogos: number[], nDezenas: number, limite: numb
 // Metade da nota: quanto as dezenas já saíram. A outra metade: a mistura das dezenas (1/4) e a de
 // pares e ímpares (1/4), comparadas com a mais provável. Na Virada, a mistura é de novas e já
 // sorteadas; nos sorteios normais, das que mais saem, do meio e das que menos saem.
-export function melhoresJogos(marcadas: number[], tamanho: number, quantos: number, tabela: Dezena[], base: Base = 'virada', limite = 0): Melhor[] {
-  const total = combinacoes(marcadas.length, tamanho);
-  const alvo = Math.min(quantos, total);
-  if (alvo < 1) return [];
+export function avaliador(marcadas: number[], tamanho: number, tabela: Dezena[], base: Base): (jogo: number[]) => Omit<Melhor, 'indice'> {
   const saidas = (n: number) => (base === 'virada' ? tabela[n - 1].virada : tabela[n - 1].normais);
   const vistas = tabela.filter((d) => d.virada > 0).length;
   const relativa = (grupo: number) => {
@@ -142,18 +139,26 @@ export function melhoresJogos(marcadas: number[], tamanho: number, quantos: numb
   let maisJeitos = 0;
   for (let a = 0; a <= tamanho; a++) for (let b = 0; a + b <= tamanho; b++) maisJeitos = Math.max(maisJeitos, jeitos([a, b, tamanho - a - b]));
 
-  const todos: Melhor[] = Array.from({ length: total }, (_, indice) => {
+  return (jogo) => {
     let vezes = 0, novas = 0, pares = 0;
     const faixas: [number, number, number] = [0, 0, 0];
-    for (const n of jogoNumero(marcadas, tamanho, indice)) {
+    for (const n of jogo) {
       vezes += saidas(n);
       if (tabela[n - 1].virada === 0) novas++;
       faixas['ABC'.indexOf(tabela[n - 1].faixa)]++;
       if (n % 2 === 0) pares++;
     }
     const mistura = base === 'virada' ? notaMistura[novas] : jeitos(faixas) / maisJeitos;
-    return { indice, vezes, novas, pares, faixas, nota: 50 * notaVezes(vezes) + 25 * mistura + 25 * notaPares[pares] };
-  });
+    return { vezes, novas, pares, faixas, nota: 50 * notaVezes(vezes) + 25 * mistura + 25 * notaPares[pares] };
+  };
+}
+
+export function melhoresJogos(marcadas: number[], tamanho: number, quantos: number, tabela: Dezena[], base: Base = 'virada', limite = 0): Melhor[] {
+  const total = combinacoes(marcadas.length, tamanho);
+  const alvo = Math.min(quantos, total);
+  if (alvo < 1) return [];
+  const avaliar = avaliador(marcadas, tamanho, tabela, base);
+  const todos: Melhor[] = Array.from({ length: total }, (_, indice) => ({ indice, ...avaliar(jogoNumero(marcadas, tamanho, indice)) }));
   const ordem = (a: Melhor, b: Melhor) => b.nota - a.nota || a.indice - b.indice;
   todos.sort(ordem);
 
