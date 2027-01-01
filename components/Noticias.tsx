@@ -9,9 +9,11 @@ interface Props {
 
 const encerrada = (n: Noticia) => n.encerra !== undefined && Date.now() >= n.encerra;
 
-// prazo mais próximo primeiro; os encerrados vão para o fim
+const emDestaque = (n: Noticia) => n.destaqueAte !== undefined && Date.now() < n.destaqueAte;
+
+// destaques em cima; depois, prazo mais próximo primeiro; os encerrados vão para o fim
 const ordenadas = () => [...NOTICIAS].sort((a, b) =>
-  Number(encerrada(a)) - Number(encerrada(b)) || (a.encerra ?? Infinity) - (b.encerra ?? Infinity));
+  Number(emDestaque(b)) - Number(emDestaque(a)) || Number(encerrada(a)) - Number(encerrada(b)) || (a.encerra ?? Infinity) - (b.encerra ?? Infinity));
 
 const Etiquetas: React.FC<{ n: Noticia }> = ({ n }) => (
   <div className="flex flex-wrap gap-2 text-xs font-bold">

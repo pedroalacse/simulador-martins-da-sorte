@@ -17,6 +17,7 @@ export interface Noticia {
   resumo: string;
   conferido: string; // dd/mm/aaaa em que as fontes foram conferidas
   encerra?: number; // depois disso o artigo mostra que o prazo acabou
+  destaqueAte?: number; // até essa hora, fica em primeiro na lista
   avisoEncerrado?: string; // texto do aviso depois do prazo, se o padrão não servir
   blocos: Bloco[];
   links?: { nome: string; url: string }[];
@@ -25,6 +26,103 @@ export interface Noticia {
 
 export const NOTICIAS: Noticia[] = [
   {
+    slug: 'resultado-mega-da-virada-2026',
+    capa: { src: '/capas/resultado-mega-da-virada-2026.jpg', alt: 'Cinco amigos comemoram com um bilhete na mão, entre confetes e balões dourados, ao lado do texto Mega da Virada, quase R$ 1 bilhão' },
+    assunto: 'Loterias e bets',
+    titulo: 'Resultado da Mega da Virada 2026: veja as dezenas, os ganhadores e como receber o prêmio',
+    resumo: 'Saíram 05, 15, 35, 49, 54 e 59. Sete apostas acertaram as seis dezenas, e quem fez quadra ou quina também ganhou.',
+    conferido: '01/01/2027',
+    destaqueAte: Date.UTC(2027, 0, 11, 3, 0), // primeiro da lista até o fim de 10/01/2027
+    encerra: Date.UTC(2027, 3, 2, 3, 0), // fim do dia 01/04/2027 em Brasília: 90 dias depois do sorteio
+    avisoEncerrado: 'O prazo de 90 dias para receber os prêmios deste sorteio já acabou. O resultado continua aqui para consulta.',
+    blocos: [
+      {
+        texto: ['O sorteio da Mega da Virada foi na manhã desta sexta-feira, 1º de janeiro de 2027, em São Paulo. As dezenas do concurso 3100 são:'],
+        lista: [
+          { nome: 'Dezenas sorteadas', texto: '05, 15, 35, 49, 54 e 59' },
+          { nome: 'Na ordem em que saíram', texto: '49, 35, 54, 59, 15 e 05' },
+        ],
+      },
+      {
+        titulo: 'Quanto pagou cada faixa',
+        tabela: {
+          colunas: ['Acertos', 'Ganhadores', 'Prêmio de cada um'],
+          linhas: [
+            ['6 (sena)', '7', 'R$ 129.299.651,00'],
+            ['5 (quina)', '1.927', 'R$ 20.358,90'],
+            ['4 (quadra)', '137.101', 'R$ 408,78'],
+          ],
+        },
+      },
+      {
+        texto: ['Quem acertou 3 dezenas ou menos não recebe prêmio. A sena pagou R$ 905 milhões no total, abaixo da estimativa de R$ 1 bilhão divulgada antes do sorteio. O valor final depende de quanto é arrecadado com as apostas.'],
+      },
+      {
+        titulo: 'De onde são as sete apostas vencedoras',
+        texto: ['Foram uma aposta simples e seis bolões. No bolão, o prêmio é dividido pelas cotas:'],
+        tabela: {
+          colunas: ['Cidade', 'Aposta', 'Por cota, cerca de'],
+          linhas: [
+            ['Maceió (AL)', 'Simples', 'R$ 129,3 milhões'],
+            ['São João de Meriti (RJ)', 'Bolão de 10 cotas', 'R$ 12,9 milhões'],
+            ['São Bernardo do Campo (SP)', 'Bolão de 13 cotas', 'R$ 9,9 milhões'],
+            ['Colinas (MA)', 'Bolão de 17 cotas', 'R$ 7,6 milhões'],
+            ['Biguaçu (SC)', 'Bolão de 49 cotas', 'R$ 2,6 milhões'],
+            ['Fortaleza (CE)', 'Bolão de 100 cotas', 'R$ 1,3 milhão'],
+            ['Nova Lima (MG)', 'Bolão de 100 cotas', 'R$ 1,3 milhão'],
+          ],
+        },
+      },
+      {
+        titulo: 'Acertei. Onde recebo?',
+        lista: [
+          { nome: 'Quadra de uma aposta simples', texto: 'pode ser paga em uma lotérica ou agência da Caixa' },
+          { nome: 'Quina e sena', texto: 'só em agência da Caixa, por causa do valor' },
+          { nome: 'Aposta feita no aplicativo ou no portal Loterias Caixa', texto: 'o próprio canal mostra as formas de resgate' },
+          { nome: 'Aposta feita no Internet Banking Caixa', texto: 'só em agência, qualquer que seja o valor' },
+        ],
+      },
+      {
+        texto: [
+          'Na agência, leve um documento original com foto e CPF e o recibo original da aposta. No bolão, cada pessoa apresenta o recibo da sua cota.',
+          'Prêmios a partir de R$ 10 mil são pagos em no mínimo 2 dias úteis depois que você apresenta os documentos.',
+        ],
+      },
+      {
+        titulo: 'Até quando dá para receber',
+        texto: ['O prazo é de 90 dias a partir do sorteio. Pela nossa conta, vai até quinta-feira, 1º de abril de 2027. Depois disso, o direito ao prêmio acaba, e o dinheiro vai para o Fies, o fundo de financiamento estudantil. Não deixe para os últimos dias.'],
+      },
+      {
+        titulo: 'Cuidado com o bilhete e com golpes',
+        lista: [
+          { texto: 'O recibo de papel vale para quem estiver com ele. Escreva seu nome completo e CPF no verso e guarde bem.' },
+          { texto: 'Não publique foto do bilhete premiado.' },
+          { texto: 'Desconfie de quem pede taxa, Pix ou senha para liberar prêmio.' },
+          { texto: 'Confira o resultado nos canais da Caixa, e não em links recebidos por mensagem.' },
+        ],
+      },
+      {
+        titulo: 'Confira os seus jogos neste simulador',
+        texto: ['Se você salvou jogos aqui, abra o Histórico e toque em "Corrigir meus jogos". O app traz o resultado e mostra quantas dezenas cada jogo acertou. Jogo salvo aqui não é aposta: só recebe prêmio quem registrou o jogo na lotérica ou nos canais da Caixa.'],
+      },
+      {
+        titulo: 'Próximo sorteio',
+        texto: ['A Mega-Sena volta na terça-feira, 05/01/2027, com o concurso 3101. O prêmio estimado é de R$ 3,5 milhões.'],
+      },
+    ],
+    links: [
+      { nome: 'Caixa: como receber o prêmio', url: 'https://loterias.caixa.gov.br/Paginas/receba-seu-premio.aspx' },
+    ],
+    fontes: [
+      { nome: 'Caixa: resultado oficial do concurso 3100 (dados)', url: 'https://servicebus2.caixa.gov.br/portaldeloterias/api/megasena/3100' },
+      { nome: 'Caixa: como receber o prêmio', url: 'https://loterias.caixa.gov.br/Paginas/receba-seu-premio.aspx' },
+      { nome: 'Caixa: regras da Mega-Sena e prazo de 90 dias', url: 'https://loterias.caixa.gov.br/Paginas/Mega-Sena.aspx' },
+      { nome: 'Agência Brasil: sete apostas dividem o prêmio', url: 'https://agenciabrasil.ebc.com.br/radioagencia-nacional/geral/audio/2027-01/sete-apostas-vao-dividir-r-905-milhoes-da-mega-da-virada' },
+      { nome: 'CNN Brasil: seis bolões e uma aposta simples', url: 'https://www.cnnbrasil.com.br/economia/seu-bolso/loterias/mega-da-virada-2026/' },
+      { nome: 'Tribuna do Paraná: cidades e cotas dos bolões', url: 'https://www.tribunapr.com.br/noticias/brasil/quem-ganhou-mega-da-virada-2026-lista-ganhadores/' },
+    ],
+  },
+  {
     slug: 'mega-da-virada-2026-ate-quando-apostar',
     capa: { src: '/capas/mega-da-virada-2026.jpg', alt: 'Mulher sorrindo mostra um volante da Mega da Virada com seis dezenas marcadas' },
     assunto: 'Loterias e bets',
@@ -32,6 +130,7 @@ export const NOTICIAS: Noticia[] = [
     resumo: 'As apostas vão até as 22h de quinta, 31/12, mas a lotérica pode fechar bem antes. Veja os prazos e o que fazer se ela já estiver fechada.',
     conferido: '30/12/2026',
     encerra: Date.UTC(2027, 0, 1, 14, 0), // sorteio: 01/01/2027 às 11h de Brasília
+    avisoEncerrado: 'O sorteio já aconteceu. Veja as dezenas e os ganhadores no artigo "Resultado da Mega da Virada 2026", na lista de notícias.',
     blocos: [
       {
         texto: ['O sorteio da Mega da Virada mudou de dia. Neste ano, ele será na manhã de 1º de janeiro, e não na noite do dia 31. O prazo para apostar continua no último dia do ano.'],
