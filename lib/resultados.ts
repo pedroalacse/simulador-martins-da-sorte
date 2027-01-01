@@ -3,6 +3,7 @@
 import { Game, LotteryType } from '../types';
 import { LOTTERY_CONFIGS } from '../constants';
 import { MESES } from './extras';
+import { combinacoes } from './desdobrar';
 
 const API = 'https://servicebus2.caixa.gov.br/portaldeloterias/api';
 const SLUG: Record<LotteryType, string> = {
@@ -91,10 +92,29 @@ function parseSorteio(d: any): Sorteio {
   };
 }
 
-export async function buscar(tipo: LotteryType, numero?: number): Promise<Sorteio> {
+async function pegar(tipo: LotteryType, numero?: number): Promise<Sorteio> {
   const r = await fetch(`${API}/${SLUG[tipo]}${numero ? '/' + numero : ''}`, { headers: { Accept: 'application/json' } });
   if (!r.ok) throw new Error(`Caixa ${r.status}`);
   return parseSorteio(await r.json());
+}
+
+// já passou da hora do sorteio marcado para depois deste?
+function proximoJaFoi(tipo: LotteryType, s: Sorteio): boolean {
+  const [dia, mes, ano] = (s.proximaData ?? '').split('/').map(Number);
+  return !!dia && !!mes && !!ano && fechamentoDe(tipo, dia, mes, ano) < Date.now();
+}
+
+/** Um concurso pelo número ou, sem número, o mais novo. */
+export async function buscar(tipo: LotteryType, numero?: number): Promise<Sorteio> {
+  let s = await pegar(tipo, numero);
+  if (numero) return s;
+  // o endereço do "último" da Caixa às vezes atrasa (na Virada 2026 ficou no 3099 com o 3100 já publicado)
+  for (let i = 0; i < 5 && proximoJaFoi(tipo, s); i++) {
+    const seguinte = await pegar(tipo, s.numero + 1).catch(() => null);
+    if (!seguinte || seguinte.dezenas.length === 0) break;
+    s = seguinte;
+  }
+  return s;
 }
 
 // Busca o último sorteio e volta concurso a concurso até cobrir o jogo mais antigo
@@ -113,18 +133,55 @@ export async function sorteiosPara(tipo: LotteryType, maisAntigo: number): Promi
 
 const plural = (n: number, nome: string) => `${n} ${nome}${n === 1 ? '' : 's'}`;
 
-function avaliar(game: Game, s: Sorteio): { acertos: number; premiado: boolean; detalhe: string; valor: number } {
+// Um jogo com mais dezenas vale por vários jogos simples: soma o prêmio de cada um.
+// Devolve 0 quando falta o valor de alguma faixa (rateio ainda não publicado ou faixa sem ganhador).
+function somaDosPremios(game: Game, acertos: number, faixas: Sorteio['faixas']): number {
+  const minimo = LOTTERY_CONFIGS[game.lotteryType].minNumbers;
+  const n = game.numbers.length;
+  let total = 0;
+  for (let j = MIN_PREMIO[game.lotteryType]; j <= acertos; j++) {
+    if (minimo - j > n - acertos) continue;
+    const vezes = combinacoes(acertos, j) * combinacoes(n - acertos, minimo - j);
+    const valor = faixas.find((f) => f.acertos === j && !f.mes)?.valor ?? 0;
+    if (valor <= 0) return 0;
+    total += vezes * valor;
+  }
+  return total;
+}
+
+export interface Correcao { acertos: number; premiado: boolean; detalhe: string; valor: number }
+
+/** Compara um jogo com um sorteio. O valor é 0 quando não dá para saber o prêmio. */
+export function corrigir(game: Game, s: Sorteio): Correcao {
+  const c = avaliar(game, s);
+  const simples = game.numbers.length === LOTTERY_CONFIGS[game.lotteryType].minNumbers && (game.trevos?.length ?? 2) === 2;
+  const calculado = game.lotteryType !== 'MAIS_MILIONARIA' && game.lotteryType !== 'DIA_DE_SORTE';
+  return { ...c, valor: c.premiado && (simples || calculado) ? c.valor : 0 };
+}
+
+/** Nome que o povo dá ao prêmio: quadra, quina, sena... */
+export function nomeDoPremio(tipo: LotteryType, acertos: number): string {
+  if (acertos < MIN_PREMIO[tipo] || !['MEGA_SENA', 'QUINA', 'DUPLA_SENA'].includes(tipo)) return '';
+  return ({ 2: 'Duque', 3: 'Terno', 4: 'Quadra', 5: 'Quina', 6: 'Sena' } as Record<number, string>)[acertos] ?? '';
+}
+
+/** Quantas dezenas a Caixa sorteia em cada loteria. */
+export const SORTEADAS: Record<LotteryType, number> = { MEGA_SENA: 6, QUINA: 5, LOTOFACIL: 15, TIMEMANIA: 7, DUPLA_SENA: 6, MAIS_MILIONARIA: 6, DIA_DE_SORTE: 7 };
+
+function avaliar(game: Game, s: Sorteio): Correcao {
   const contar = (l: number[] = []) => game.numbers.filter((n) => l.includes(n)).length;
   const minimo = MIN_PREMIO[game.lotteryType];
   const a = contar(s.dezenas);
   const valor = (achar: (f: Sorteio['faixas'][number]) => boolean) => s.faixas.find(achar)?.valor ?? 0;
   if (game.lotteryType === 'DUPLA_SENA') {
     const b = contar(s.dezenas2);
+    // premiado nos dois sorteios, mas sem o valor de um deles: não mostra um total pela metade
+    const duplo = (x: number, y: number) => ((a >= minimo && !x) || (b >= minimo && !y) ? 0 : x + y);
     return {
       acertos: Math.max(a, b),
       premiado: a >= minimo || b >= minimo,
       detalhe: `${plural(a, 'acerto')} no 1º sorteio e ${b} no 2º`,
-      valor: valor((f) => f.sorteio === 1 && f.acertos === a) + valor((f) => f.sorteio === 2 && f.acertos === b),
+      valor: duplo(somaDosPremios(game, a, s.faixas.filter((f) => f.sorteio === 1)), somaDosPremios(game, b, s.faixas.filter((f) => f.sorteio === 2))),
     };
   }
   if (game.lotteryType === 'MAIS_MILIONARIA') {
@@ -145,7 +202,7 @@ function avaliar(game: Game, s: Sorteio): { acertos: number; premiado: boolean; 
       valor: valor((f) => !f.mes && f.acertos === a) + (mes ? valor((f) => !!f.mes) : 0),
     };
   }
-  return { acertos: a, premiado: a >= minimo, detalhe: plural(a, 'acerto'), valor: valor((f) => f.acertos === a) };
+  return { acertos: a, premiado: a >= minimo, detalhe: plural(a, 'acerto'), valor: somaDosPremios(game, a, s.faixas) };
 }
 
 // O jogo vale para o primeiro sorteio cujo fechamento é depois do momento em que foi salvo
@@ -154,8 +211,6 @@ export function conferir(game: Game, sorteios: Sorteio[] | undefined): Conferenc
   const candidatos = sorteios.filter((s) => s.fechamento > game.timestamp);
   if (candidatos.length === 0) return { status: 'aguardando', proximaData: sorteios[0].proximaData };
   const sorteio = candidatos[candidatos.length - 1];
-  const { acertos, premiado, detalhe, valor } = avaliar(game, sorteio);
-  // valor da faixa vale para aposta simples; com mais dezenas ou trevos o prêmio real é diferente
-  const simples = game.numbers.length === LOTTERY_CONFIGS[game.lotteryType].minNumbers && (game.trevos?.length ?? 2) === 2;
-  return { status: 'conferido', sorteio, acertos, detalhe, premiado, valorFaixa: premiado && simples ? valor || undefined : undefined };
+  const { acertos, premiado, detalhe, valor } = corrigir(game, sorteio);
+  return { status: 'conferido', sorteio, acertos, detalhe, premiado, valorFaixa: premiado ? valor || undefined : undefined };
 }

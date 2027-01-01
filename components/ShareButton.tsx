@@ -8,15 +8,18 @@ interface ShareButtonProps {
   label?: string;
   className?: string;
   compact?: boolean;
+  /** mensagem pronta, no lugar da lista de jogos */
+  mensagem?: string;
+  nota?: string;
 }
 
 // No celular abre a janela de compartilhar do próprio aparelho (WhatsApp, Telegram, etc.).
 // No computador abre uma caixinha com WhatsApp e "copiar mensagem".
-const ShareButton: React.FC<ShareButtonProps> = ({ games, label = 'COMPARTILHAR', className = '', compact = false }) => {
+const ShareButton: React.FC<ShareButtonProps> = ({ games, label = 'COMPARTILHAR', className = '', compact = false, mensagem, nota }) => {
   const [aberto, setAberto] = useState(false);
   const [copiado, setCopiado] = useState(false);
   if (games.length === 0) return null;
-  const texto = textoDosJogos(games);
+  const texto = mensagem ?? textoDosJogos(games);
 
   const compartilhar = async () => {
     const celular = window.matchMedia?.('(pointer: coarse)').matches;
@@ -64,7 +67,7 @@ const ShareButton: React.FC<ShareButtonProps> = ({ games, label = 'COMPARTILHAR'
         <div className="fixed inset-0 z-[100] bg-slate-900/60 flex items-center justify-center p-4" onClick={() => setAberto(false)}>
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between p-5 border-b border-slate-100">
-              <h3 className="font-black text-slate-800 flex items-center gap-2"><Share2 size={18} className="text-sky-600" /> Compartilhar {games.length === 1 ? 'jogo' : 'jogos'}</h3>
+              <h3 className="font-black text-slate-800 flex items-center gap-2"><Share2 size={18} className="text-sky-600" /> Compartilhar {mensagem ? 'resultado' : games.length === 1 ? 'jogo' : 'jogos'}</h3>
               <button onClick={() => setAberto(false)} className="p-1 rounded-lg hover:bg-slate-100"><X size={20} /></button>
             </div>
             <div className="p-5 space-y-4">
@@ -77,7 +80,7 @@ const ShareButton: React.FC<ShareButtonProps> = ({ games, label = 'COMPARTILHAR'
                   {copiado ? <><Check size={16} /> Copiado!</> : <><Copy size={16} /> Copiar</>}
                 </button>
               </div>
-              <p className="text-[11px] text-slate-400 text-center">Quem abrir o link vê os jogos no site e pode salvar no próprio histórico para conferir os resultados.</p>
+              <p className="text-[11px] text-slate-400 text-center">{nota ?? 'Quem abrir o link vê os jogos no site e pode salvar no próprio histórico para conferir os resultados.'}</p>
             </div>
           </div>
         </div>

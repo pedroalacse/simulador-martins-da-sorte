@@ -7,6 +7,7 @@ import { Trash2, Calendar, Hash, Tag, Clock, Wand2, Calculator, CloudMoon, Searc
 import ShareButton from './ShareButton';
 import Cartela from './Cartela';
 import BotoesPdf from './BotoesPdf';
+import CorrigirJogos from './CorrigirJogos';
 import { textoExtra } from '../lib/extras';
 import { pdfDosJogos } from '../lib/pdfJogos';
 
@@ -111,6 +112,7 @@ const History: React.FC<HistoryProps> = ({ history, onClear, onSupport }) => {
                 )}
               </div>
             )}
+            <CorrigirJogos history={history} />
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-4">
               <p className="text-xs text-slate-500 font-medium">
                 Conferimos seus jogos salvos com os <strong>resultados oficiais da Caixa</strong>, no primeiro sorteio depois de cada jogo. Simulações não são apostas: só vale o que for registrado na lotérica ou no app da Caixa.
@@ -189,7 +191,7 @@ const History: React.FC<HistoryProps> = ({ history, onClear, onSupport }) => {
                     {res?.status === 'conferido' && (
                       <span className={`text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-lg ${res.premiado ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-500'}`}>
                         Concurso {res.sorteio?.numero} ({res.sorteio?.data}): {res.detalhe}
-                        {res.premiado ? (res.valorFaixa ? ` — prêmio da faixa R$ ${res.valorFaixa.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} 🎉` : ' — faixa premiada 🎉') : ''}
+                        {res.premiado ? (res.valorFaixa ? ` — prêmio R$ ${res.valorFaixa.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} 🎉` : ' — faixa premiada 🎉') : ''}
                       </span>
                     )}
                     {res?.status === 'aguardando' && (
